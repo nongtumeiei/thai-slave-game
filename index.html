@@ -1,0 +1,3134 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ไพ่สลาฟ ออนไลน์ - Thai Slave Multiplayer (Up to 8 Players)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --felt-dark: #07291c;
+      --felt-mid: #0d4731;
+      --felt-light: #146345;
+      --gold-primary: #f5c542;
+      --gold-dark: #b8860b;
+    }
+
+    body {
+      font-family: 'Prompt', 'Inter', sans-serif;
+      background: radial-gradient(circle at center, var(--felt-light) 0%, var(--felt-mid) 55%, var(--felt-dark) 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    /* Casino Felt Noise Overlay */
+    .felt-pattern {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+      background-size: 16px 16px;
+    }
+
+    /* Gold Trim & Glass Panels */
+    .gold-border {
+      border: 2px solid rgba(245, 197, 66, 0.45);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 0 15px rgba(245, 197, 66, 0.08);
+    }
+
+    .glass-panel {
+      background: rgba(6, 28, 20, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(245, 197, 66, 0.25);
+    }
+
+    /* Playing Card Styling */
+    .playing-card {
+      width: 68px;
+      height: 98px;
+      background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+      border-radius: 10px;
+      box-shadow: -2px 4px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 1px #cbd5e1;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, margin 0.18s ease;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 640px) {
+      .playing-card {
+        width: 82px;
+        height: 118px;
+        border-radius: 12px;
+      }
+    }
+
+    .playing-card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 12px 20px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(245, 197, 66, 0.7);
+      z-index: 30 !important;
+    }
+
+    .playing-card.selected {
+      transform: translateY(-22px);
+      box-shadow: 0 16px 24px rgba(0, 0, 0, 0.65), 0 0 0 3px #f5c542;
+      z-index: 40 !important;
+    }
+
+    .table-card {
+      width: 62px;
+      height: 90px;
+      background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+      border-radius: 9px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), inset 0 0 0 1px #cbd5e1;
+      position: relative;
+      animation: cardDrop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @media (min-width: 640px) {
+      .table-card {
+        width: 74px;
+        height: 106px;
+      }
+    }
+
+    .table-card-prev {
+      width: 56px;
+      height: 82px;
+      background: linear-gradient(145deg, #e2e8f0 0%, #cbd5e1 100%);
+      border-radius: 9px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 1px #94a3b8;
+      position: relative;
+      opacity: 0.72;
+      filter: brightness(0.86);
+      transition: all 0.25s ease;
+    }
+
+    @media (min-width: 640px) {
+      .table-card-prev {
+        width: 66px;
+        height: 96px;
+      }
+    }
+
+    @keyframes cardDrop {
+      0% {
+        opacity: 0;
+        transform: scale(1.3) translateY(-24px) rotate(-6deg);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0) rotate(var(--rot, 0deg));
+      }
+    }
+
+    /* Active Player Pulse */
+    @keyframes activeTurnPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(245, 197, 66, 0.75);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(245, 197, 66, 0);
+      }
+    }
+
+    .active-turn-ring {
+      animation: activeTurnPulse 1.6s infinite;
+      border-color: #f5c542 !important;
+    }
+
+    /* Custom Scrollbar for Hand on Mobile */
+    .hand-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .hand-scroll::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 999px;
+    }
+    .hand-scroll::-webkit-scrollbar-thumb {
+      background: rgba(245, 197, 66, 0.45);
+      border-radius: 999px;
+    }
+
+    /* Floating Chat Reaction */
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translateY(10px) scale(0.8); }
+      15% { opacity: 1; transform: translateY(0) scale(1.1); }
+      80% { opacity: 1; transform: translateY(-16px) scale(1); }
+      100% { opacity: 0; transform: translateY(-28px) scale(0.95); }
+    }
+    .emote-bubble {
+      animation: floatUpFade 2.6s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="felt-pattern flex flex-col justify-between">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="w-full px-3 py-2.5 sm:px-6 flex items-center justify-between glass-panel border-b border-yellow-500/20 z-40">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-600 flex items-center justify-center text-emerald-950 font-extrabold text-lg sm:text-xl shadow-lg">
+        ♠
+      </div>
+      <div>
+        <h1 class="text-base sm:text-lg font-bold tracking-wide text-yellow-300 leading-tight" data-i18n="appTitle">
+          ไพ่สลาฟ ออนไลน์
+        </h1>
+        <p class="text-[11px] sm:text-xs text-emerald-200/80" data-i18n="appSubtitle">
+          สูงสุด 8 คน • กติกาสลาฟไทยแท้
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Room Code Pill (Visible when in room) -->
+      <button id="headerRoomBadge" onclick="copyRoomCode()" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-950/90 border border-yellow-500/40 hover:bg-emerald-900 transition text-xs sm:text-sm font-semibold text-yellow-300 cursor-pointer" title="Click to copy Room Code">
+        <span class="text-emerald-300/80" data-i18n="roomLabel">ห้อง:</span>
+        <span id="headerRoomCode" class="font-mono tracking-wider font-bold">----</span>
+        <svg class="w-3.5 h-3.5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+      </button>
+
+      <!-- Share Invite Link Button (Visible when in room) -->
+      <button id="headerShareLinkBtn" onclick="copyInviteLink()" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-xs sm:text-sm font-semibold text-emerald-200 transition cursor-pointer" title="คัดลอกลิงก์ชวนเพื่อนเข้าห้อง">
+        <span>🔗</span>
+        <span class="hidden sm:inline">ชวนเพื่อน</span>
+      </button>
+
+      <!-- Chat Drawer Toggle Button (Visible when in room) -->
+      <button id="headerChatBtn" onclick="toggleChatDrawer()" class="hidden relative items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-xs sm:text-sm font-semibold text-sky-200 transition">
+        <span>💬</span>
+        <span data-i18n="chatBtn">แชทห้อง</span>
+        <span id="chatUnreadBadge" class="hidden -top-1.5 -right-1.5 absolute min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+      </button>
+
+      <!-- Deck Audit & Card Counter Button (Visible during active game) -->
+      <button id="deckAuditBtn" onclick="toggleAuditModal(true)" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-xs sm:text-sm font-semibold text-amber-200 transition">
+        <span>🔍</span>
+        <span data-i18n="auditBtn">นับไพ่ / ตรวจสอบ</span>
+      </button>
+
+      <!-- Rules Modal Button -->
+      <button onclick="toggleRulesModal(true)" class="px-3 py-1.5 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-500/40 text-xs sm:text-sm font-medium text-white transition flex items-center gap-1.5">
+        <span>📜</span>
+        <span data-i18n="rulesBtn">กติกา</span>
+      </button>
+
+      <!-- Language Toggle -->
+      <button id="langToggleBtn" onclick="toggleLanguage()" class="px-3 py-1.5 rounded-xl bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-400/50 text-xs sm:text-sm font-bold text-yellow-300 transition">
+        TH / EN
+      </button>
+
+      <!-- Leave Room Button (Visible when in room) -->
+      <button id="leaveRoomBtn" onclick="leaveRoom()" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-900/80 hover:bg-rose-800 border border-rose-500/40 text-xs sm:text-sm font-medium text-rose-100 transition">
+        <span data-i18n="leaveBtn">ออก</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- TOAST / NOTIFICATION BANNER -->
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-md"></div>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 flex flex-col items-center justify-center p-3 sm:p-5 relative w-full max-w-7xl mx-auto">
+
+    <!-- ==================== VIEW 1: LANDING / CREATE OR JOIN ==================== -->
+    <section id="landingView" class="w-full max-w-md glass-panel gold-border rounded-3xl p-6 sm:p-8 shadow-2xl">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center gap-2 px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-400/30 text-yellow-300 text-xs font-semibold mb-3">
+          <span>👑 คิง</span> • <span>👸 ควีน</span> • <span>🧑‍🌾 ประชาชน</span> • <span>⛓️ สลาฟ</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-1" data-i18n="welcomeTitle">ไพ่สลาฟ มัลติเพลเยอร์</h2>
+        <p class="text-sm text-emerald-200/80" data-i18n="welcomeDesc">ชวนเพื่อนเล่นออนไลน์ได้สูงสุด 8 คน หรือเพิ่มบอท AI ได้ทันที</p>
+      </div>
+
+      <!-- Player Name & Avatar Picker -->
+      <div class="mb-5">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-yellow-300/90 mb-1.5" data-i18n="yourNameLabel">ชื่อผู้เล่นของคุณ</label>
+        <div class="flex gap-2">
+          <button id="avatarCycleBtn" onclick="cycleAvatar()" class="w-12 h-12 rounded-2xl bg-emerald-900/90 border border-yellow-500/40 text-2xl flex items-center justify-center hover:scale-105 transition shrink-0" title="Change Avatar">
+            😎
+          </button>
+          <input id="playerNameInput" type="text" maxlength="16" placeholder="ใส่ชื่อเล่น..." class="w-full px-4 py-3 rounded-2xl bg-emerald-950/90 border border-emerald-600/50 focus:border-yellow-400 focus:outline-none text-white font-medium placeholder-emerald-500/60" />
+        </div>
+      </div>
+
+      <!-- Create Room Card -->
+      <div class="p-4 rounded-2xl bg-emerald-900/40 border border-emerald-500/30 mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-bold text-yellow-300" data-i18n="createRoomTitle">สร้างห้องใหม่ (Create Room)</span>
+          <span class="text-xs text-emerald-300">2 - 8 Players</span>
+        </div>
+        <div class="flex gap-2">
+          <input id="customRoomInput" type="text" maxlength="8" placeholder="รหัสห้อง (เว้นว่าง=สุ่ม)" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-950/80 border border-emerald-600/40 focus:border-yellow-400 focus:outline-none text-sm uppercase font-mono tracking-wider text-white placeholder-emerald-500/60" />
+          <button id="createRoomBtn" onclick="handleCreateRoom()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-emerald-950 font-bold text-sm shadow-lg transition shrink-0">
+            <span data-i18n="createBtn">สร้างห้อง</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <div class="relative flex py-2 items-center mb-4">
+        <div class="flex-grow border-t border-emerald-700/60"></div>
+        <span class="flex-shrink mx-3 text-xs text-emerald-300/70 uppercase" data-i18n="orDivider">หรือเข้าร่วมห้อง</span>
+        <div class="flex-grow border-t border-emerald-700/60"></div>
+      </div>
+
+      <!-- Join Room Card -->
+      <div class="p-4 rounded-2xl bg-emerald-900/40 border border-emerald-500/30">
+        <label class="block text-sm font-bold text-emerald-200 mb-2" data-i18n="joinRoomTitle">เข้าร่วมห้องเพื่อน (Join Room)</label>
+        <div class="flex gap-2">
+          <input id="joinRoomInput" type="text" maxlength="8" placeholder="ใส่รหัสห้อง 6 หลัก..." class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-950/80 border border-emerald-600/40 focus:border-yellow-400 focus:outline-none text-sm uppercase font-mono tracking-wider text-white placeholder-emerald-500/60" />
+          <button id="joinRoomBtn" onclick="handleJoinRoom()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition shrink-0">
+            <span data-i18n="joinBtn">เข้าห้อง</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Connection Status -->
+      <div id="authStatusText" class="mt-4 text-center text-xs text-emerald-300/70">
+        กำลังเชื่อมต่อเซิร์ฟเวอร์...
+      </div>
+      <div class="mt-2 flex flex-wrap items-center justify-center gap-3 text-center">
+        <button onclick="toggleCloudConfigModal(true)" class="text-xs text-yellow-300/90 hover:text-yellow-200 underline underline-offset-2 cursor-pointer">
+          🌐 ตั้งค่า Cloud (Firebase)
+        </button>
+        <button onclick="toggleP2pModal(true)" class="text-xs text-emerald-300 hover:text-emerald-200 underline underline-offset-2 cursor-pointer">
+          🖥️ โฮสต์ผ่านเครื่องผู้สร้าง (P2P)
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: LOBBY WAITING ROOM ==================== -->
+    <section id="lobbyView" class="hidden w-full max-w-3xl glass-panel gold-border rounded-3xl p-5 sm:p-8 shadow-2xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-emerald-700/60">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-yellow-400/20 text-yellow-300 text-xs font-bold border border-yellow-400/40" data-i18n="lobbyBadge">ห้องรอเริ่มเกม</span>
+            <span id="lobbyDeckInfo" class="px-2.5 py-0.5 rounded-full bg-emerald-800 text-emerald-200 text-xs font-medium">1 สำรับ (52 ใบ)</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1.5 flex items-center gap-2">
+            <span data-i18n="roomCodeHeading">รหัสห้อง:</span>
+            <span id="lobbyRoomCodeDisplay" class="font-mono text-yellow-300 tracking-widest bg-emerald-950 px-3 py-1 rounded-xl border border-yellow-500/40">------</span>
+            <button onclick="copyRoomCode()" class="p-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-yellow-300 transition" title="Copy Room Code">
+              📋
+            </button>
+            <button onclick="copyInviteLink()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1" title="คัดลอกลิงก์ชวนเพื่อนเข้าห้อง">
+              🔗 <span>คัดลอกลิงก์ชวน</span>
+            </button>
+          </h2>
+        </div>
+
+        <!-- Host Bot Controls -->
+        <div id="hostLobbyControls" class="hidden flex flex-wrap items-center gap-2">
+          <button onclick="addBotPlayer()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 border border-emerald-400/40 text-xs sm:text-sm font-semibold text-white transition flex items-center gap-1.5">
+            <span>🤖</span>
+            <span data-i18n="addBotBtn">+ เพิ่มบอท</span>
+          </button>
+          <button onclick="fillWithBots()" class="px-3.5 py-2 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 border border-indigo-400/40 text-xs sm:text-sm font-semibold text-white transition flex items-center gap-1.5">
+            <span>⚡</span>
+            <span data-i18n="fillBotsBtn">เติมบอทให้ครบ 8</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 8 Player Seats Grid -->
+      <div class="my-6">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-sm font-bold text-emerald-200" data-i18n="playersSeatedLabel">ผู้เล่นในห้อง (<span id="lobbyPlayerCount">1</span>/8)</span>
+          <span class="text-xs text-emerald-300/80" data-i18n="deckRuleHint">* 5–8 คน ใช้ไพ่ 2 สำรับ (104 ใบ) อัตโนมัติ</span>
+        </div>
+        <div id="lobbySeatsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <!-- Dynamically populated 8 seats -->
+        </div>
+      </div>
+
+      <!-- Bottom Lobby Actions -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-emerald-700/60">
+        <button id="toggleReadyBtn" onclick="togglePlayerReady()" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm transition shadow-md">
+          ✅ พร้อมเล่น (Ready)
+        </button>
+
+        <button id="startGameBtn" onclick="hostStartGame()" class="hidden w-full sm:w-auto px-8 py-3 rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-emerald-950 font-extrabold text-base shadow-xl transition transform hover:scale-[1.02]">
+          🚀 <span data-i18n="startGameBtn">เริ่มเกมไพ่สลาฟ!</span>
+        </button>
+
+        <div id="waitingHostMsg" class="text-sm text-yellow-300/90 font-medium">
+          ⏳ <span data-i18n="waitingHostText">รอหัวหน้าห้องกดเริ่มเกม...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: ACTIVE GAME TABLE ==================== -->
+    <section id="gameView" class="hidden w-full flex-1 flex flex-col justify-between max-w-6xl mx-auto">
+
+      <!-- TOP BAR: Round Info, 60s Countdown Timer & Quick Emotes -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="flex flex-wrap items-center gap-2 glass-panel px-3 py-1.5 rounded-2xl text-xs sm:text-sm">
+          <span class="font-bold text-yellow-300"><span data-i18n="roundLabel">รอบที่</span> <span id="gameRoundNum">1</span></span>
+          <span class="text-emerald-600">|</span>
+          <span id="deckCountBadge" class="text-emerald-200">1 สำรับ</span>
+          <span class="text-emerald-600">|</span>
+          <span id="turnIndicatorText" class="font-semibold text-amber-300">กำลังเริ่ม...</span>
+          <span id="turnTimerBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/50 font-mono font-extrabold text-xs text-emerald-300">
+            ⏱️ 60s
+          </span>
+        </div>
+
+        <!-- Quick Chat Reactions -->
+        <div class="flex items-center gap-1 glass-panel px-2 py-1 rounded-2xl">
+          <button onclick="sendEmote('😂')" class="hover:scale-125 transition px-1.5 text-base sm:text-lg" title="Laugh">😂</button>
+          <button onclick="sendEmote('😱')" class="hover:scale-125 transition px-1.5 text-base sm:text-lg" title="Shock">😱</button>
+          <button onclick="sendEmote('🔥')" class="hover:scale-125 transition px-1.5 text-base sm:text-lg" title="Fire">🔥</button>
+          <button onclick="sendEmote('😭')" class="hover:scale-125 transition px-1.5 text-base sm:text-lg" title="Cry">😭</button>
+          <button onclick="sendEmote('👑')" class="hover:scale-125 transition px-1.5 text-base sm:text-lg" title="King">👑</button>
+          <button onclick="sendEmote('หมอบ!')" class="hover:scale-105 transition px-2 py-0.5 rounded-lg bg-emerald-800/80 text-[11px] font-bold text-yellow-300">หมอบ!</button>
+        </div>
+      </div>
+
+      <!-- OTHER PLAYERS AROUND THE TABLE (Opponents Grid) -->
+      <div id="opponentsContainer" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-2.5 my-1">
+        <!-- Opponent cards rendered dynamically -->
+      </div>
+
+      <!-- CENTER FELT TABLE ARENA (Current Pile & Last Play) -->
+      <div class="relative my-2 sm:my-3 flex-1 min-h-[190px] sm:min-h-[230px] rounded-[2rem] sm:rounded-[3rem] bg-emerald-950/55 gold-border flex flex-col items-center justify-center p-4 overflow-hidden">
+        <!-- Decorative Center Watermark -->
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-10">
+          <div class="text-center">
+            <div class="text-6xl sm:text-8xl font-black tracking-widest text-yellow-400">SLAVE</div>
+            <div class="text-xl sm:text-2xl font-bold text-yellow-200">ไพ่สลาฟ</div>
+          </div>
+        </div>
+
+        <!-- Card Exchange Banner (Shown briefly at start of Round 2+) -->
+        <div id="exchangeBanner" class="hidden z-20 mb-2 px-4 py-2 rounded-2xl bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs sm:text-sm font-medium text-center max-w-lg backdrop-blur-md">
+          🔄 <span id="exchangeBannerText"></span>
+        </div>
+
+        <!-- Current Trick Status -->
+        <div id="centerStatusBadge" class="z-10 mb-2 px-3.5 py-1 rounded-full bg-emerald-900/90 border border-yellow-500/30 text-xs sm:text-sm font-semibold text-yellow-200 shadow">
+          กองกลางว่าง — ลงไพ่เปิดกองได้เลย
+        </div>
+
+        <!-- Played Cards Display -->
+        <div id="centerCardsArea" class="z-10 relative flex items-center justify-center min-h-[116px] sm:min-h-[132px] w-full">
+          <div class="text-emerald-400/50 text-xs sm:text-sm italic" data-i18n="emptyTableHint">ยังไม่มีไพ่บนโต๊ะ</div>
+        </div>
+
+        <!-- Last Played By Label -->
+        <div id="lastPlayedByLabel" class="z-10 mt-2 text-xs text-emerald-200/90 font-medium h-4"></div>
+      </div>
+
+      <!-- PLAYER HAND & ACTION CONTROLS -->
+      <div class="glass-panel rounded-3xl p-3 sm:p-4 border border-yellow-500/30 shadow-2xl">
+        <!-- My Player Info & Helper Buttons -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span id="myAvatarBadge" class="text-xl sm:text-2xl">😎</span>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span id="myNameDisplay" class="font-bold text-sm text-white">Player</span>
+                <span id="myRankBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold border border-emerald-500/40 text-emerald-200">ประชาชน</span>
+                <span id="myTurnPill" class="hidden px-2 py-0.5 rounded-full bg-yellow-400 text-emerald-950 text-[11px] font-extrabold animate-bounce">ตาของคุณ!</span>
+              </div>
+              <p id="validationHintText" class="text-[11px] sm:text-xs text-emerald-300/90">เลือกไพ่ในมือแล้วกด "ลงไพ่"</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <button onclick="sortMyHand('rank')" class="px-2.5 py-1.5 rounded-xl bg-emerald-800/90 hover:bg-emerald-700 border border-emerald-500/40 text-xs font-semibold text-emerald-100 transition">
+              🔢 <span data-i18n="sortRankBtn">เรียงแต้ม</span>
+            </button>
+            <button onclick="sortMyHand('suit')" class="px-2.5 py-1.5 rounded-xl bg-emerald-800/90 hover:bg-emerald-700 border border-emerald-500/40 text-xs font-semibold text-emerald-100 transition">
+              ♠️ <span data-i18n="sortSuitBtn">เรียงดอก</span>
+            </button>
+            <button onclick="clearSelection()" class="px-2.5 py-1.5 rounded-xl bg-emerald-900/90 hover:bg-emerald-800 border border-emerald-600/40 text-xs font-semibold text-emerald-300 transition">
+              ✖ <span data-i18n="clearBtn">ล้างเลือก</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- My Cards Hand Container -->
+        <div id="myHandContainer" class="hand-scroll flex items-end justify-start sm:justify-center overflow-x-auto pt-6 pb-2 px-2 min-h-[130px] sm:min-h-[152px]">
+          <!-- Player's cards rendered here -->
+        </div>
+
+        <!-- Primary Action Buttons (Play / Pass) -->
+        <div class="grid grid-cols-2 gap-3 mt-2 max-w-md mx-auto">
+          <button id="passTurnBtn" onclick="handlePlayerPass()" disabled class="py-3 px-4 rounded-2xl bg-rose-700 hover:bg-rose-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm sm:text-base shadow-lg transition flex items-center justify-center gap-2">
+            <span>🏳️</span>
+            <span data-i18n="passBtn">ผ่าน (หมอบ)</span>
+          </button>
+
+          <button id="playCardsBtn" onclick="handlePlayerPlay()" disabled class="py-3 px-4 rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-emerald-950 font-extrabold text-sm sm:text-base shadow-lg transition flex items-center justify-center gap-2">
+            <span>🃏</span>
+            <span data-i18n="playBtn">ลงไพ่</span>
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ==================== IN-ROOM TEXT CHAT DRAWER ==================== -->
+  <aside id="roomChatDrawer" class="hidden fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-40 w-[calc(100vw-1.5rem)] max-w-sm glass-panel gold-border rounded-3xl shadow-2xl flex flex-col overflow-hidden" style="height: 360px; max-height: 62vh;">
+    <div class="px-4 py-2.5 bg-emerald-950/90 border-b border-yellow-500/30 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="text-base">💬</span>
+        <h4 class="text-sm font-bold text-yellow-300" data-i18n="chatTitle">แชทในห้อง (Room Chat)</h4>
+      </div>
+      <button onclick="toggleChatDrawer(false)" class="w-7 h-7 rounded-full bg-emerald-800 hover:bg-emerald-700 text-xs text-white font-bold flex items-center justify-center" title="Minimize Chat">
+        ✕
+      </button>
+    </div>
+
+    <!-- Chat Messages List -->
+    <div id="chatMessagesContainer" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs sm:text-sm hand-scroll">
+      <div class="text-center text-emerald-300/60 text-xs italic py-4" data-i18n="chatEmptyHint">ยังไม่มีข้อความ เริ่มพิมพ์คุยกับเพื่อนในห้องได้เลย!</div>
+    </div>
+
+    <!-- Chat Input Bar -->
+    <form onsubmit="handleSendChatMessage(event)" class="p-2.5 bg-emerald-950/90 border-t border-emerald-700/60 flex items-center gap-2">
+      <input id="chatMessageInput" type="text" maxlength="160" placeholder="พิมพ์ข้อความ..." class="flex-1 px-3 py-2 rounded-xl bg-emerald-900/90 border border-emerald-600/50 focus:border-yellow-400 focus:outline-none text-xs sm:text-sm text-white placeholder-emerald-400/60" />
+      <button type="submit" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-emerald-950 font-extrabold text-xs sm:text-sm shadow transition shrink-0">
+        <span data-i18n="sendBtn">ส่ง</span>
+      </button>
+    </form>
+  </aside>
+
+  <!-- ==================== ROUND SUMMARY MODAL ==================== -->
+  <div id="roundEndModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg glass-panel gold-border rounded-3xl p-6 sm:p-7 text-center shadow-2xl">
+      <div class="text-4xl mb-2">🏆</div>
+      <h3 class="text-2xl font-extrabold text-yellow-300 mb-1" data-i18n="roundOverTitle">จบการแข่งขันรอบนี้!</h3>
+      <p class="text-xs sm:text-sm text-emerald-200/80 mb-5" data-i18n="roundOverDesc">สรุปตำแหน่งประจำรอบ (จะใช้แลกไพ่ในรอบถัดไป)</p>
+
+      <div id="roundRankingsList" class="space-y-2 mb-6 text-left max-h-72 overflow-y-auto pr-1">
+        <!-- Rankings populated dynamically -->
+      </div>
+
+      <div id="hostNextRoundControls" class="hidden">
+        <button onclick="hostStartNextRound()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-emerald-950 font-extrabold text-base shadow-xl transition">
+          🔄 <span data-i18n="nextRoundBtn">เริ่มรอบถัดไป (แลกไพ่อัตโนมัติ)</span>
+        </button>
+      </div>
+      <div id="guestNextRoundWait" class="text-sm text-yellow-300 font-medium">
+        ⏳ <span data-i18n="waitHostNextRound">รอหัวหน้าห้องกดเริ่มรอบถัดไป...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RULES MODAL ==================== -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl glass-panel gold-border rounded-3xl p-6 max-h-[88vh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-emerald-700/60">
+        <h3 class="text-xl font-extrabold text-yellow-300">📜 กติกาไพ่สลาฟ (Thai Slave Rules)</h3>
+        <button onclick="toggleRulesModal(false)" class="w-8 h-8 rounded-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold">✕</button>
+      </div>
+      <div class="overflow-y-auto py-4 space-y-3 text-sm text-emerald-100 leading-relaxed pr-1">
+        <div class="p-3 rounded-xl bg-emerald-900/50 border border-emerald-700/50">
+          <p class="font-bold text-yellow-300 mb-1">1. ลำดับความใหญ่ของไพ่และดอก</p>
+          <p>• แต้มจากน้อยไปมาก: <span class="font-mono font-bold text-white">3 &lt; 4 &lt; 5 &lt; 6 &lt; 7 &lt; 8 &lt; 9 &lt; 10 &lt; J &lt; Q &lt; K &lt; A &lt; 2</span> (2 ใหญ่สุด, 3 เล็กสุด)</p>
+          <p>• ดอกจากน้อยไปมาก: <span class="font-bold text-white">♣ ดอกจิก &lt; ♦ ข้าวหลามตัด &lt; ♥ โพแดง &lt; ♠ โพดำ</span></p>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-900/50 border border-emerald-700/50">
+          <p class="font-bold text-yellow-300 mb-1">2. จำนวนสำรับไพ่ (รองรับสูงสุด 8 คน)</p>
+          <p>• ผู้เล่น 2–4 คน ใช้ไพ่ 1 สำรับ (52 ใบ)</p>
+          <p>• ผู้เล่น 5–8 คน ระบบจะใช้ไพ่ 2 สำรับ (104 ใบ) อัตโนมัติ เพื่อให้ทุกคนได้ไพ่ประมาณ 13 ใบเท่ากัน</p>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-900/50 border border-emerald-700/50">
+          <p class="font-bold text-yellow-300 mb-1">3. รูปแบบการลงไพ่ (กติกาสลาฟไทย)</p>
+          <p>• <b>ไพ่เดี่ยว (1 ใบ):</b> ลงแต้มสูงกว่า หรือแต้มเท่ากันแต่ดอกใหญ่กว่า (เช่น 5♥ ชนะ 5♦)</p>
+          <p>• <b>ไพ่คู่ (2 ใบแต้มเท่ากัน):</b> ลงคู่แต้มสูงกว่า หรือคู่แต้มเท่ากันที่ถือดอกใหญ่กว่า</p>
+          <p>• <b>ไพ่ตอง (3 ใบแต้มเท่ากัน):</b> <span class="text-amber-300 font-semibold">สามารถลงทับไพ่เดี่ยวได้!</span> หรือทับตองที่แต้มต่ำกว่า</p>
+          <p>• <b>โฟร์การ์ด (4 ใบแต้มเท่ากัน):</b> <span class="text-amber-300 font-semibold">สามารถลงทับไพ่คู่ได้!</span> หรือทับโฟร์การ์ดที่แต้มต่ำกว่า</p>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-900/50 border border-emerald-700/50">
+          <p class="font-bold text-yellow-300 mb-1">4. การผ่าน (หมอบ) และตำแหน่ง</p>
+          <p>• รอบแรกคนที่มี <b>3♣</b> จะได้เริ่มก่อนและต้องลงไพ่ที่มี 3♣</p>
+          <p>• หากกด <b>ผ่าน (หมอบ)</b> จะไม่สามารถลงไพ่ได้อีกจนกว่าคนอื่นจะผ่านหมดและล้างกอง</p>
+          <p>• <b>กรณีลงไพ่หมดมือแล้วชนะกอง:</b> หากผู้เล่นคนหนึ่งลงไพ่ใบสุดท้ายหมดมือแล้วคนอื่นผ่านหมด สิทธิ์เปิดกองใหม่จะส่งข้ามไปให้ <b>ผู้เล่นฝั่งตรงข้าม</b> ของผู้ชนะกองนั้น</p>
+          <p>• ลำดับผู้ชนะ: <b>คิง (ที่ 1)</b>, <b>ควีน (ที่ 2)</b>, <b>ประชาชน</b>, <b>รองสลาฟ (รองสุดท้าย)</b>, และ <b>สลาฟ (ที่สุดท้าย)</b></p>
+          <p>• รอบถัดไป: <b>สลาฟ</b> ต้องส่งไพ่ใหญ่สุด 2 ใบให้ <b>คิง</b> (และ <b>รองสลาฟ</b> ส่ง 1 ใบให้ <b>ควีน</b>) โดยคิง/ควีนจะคืนไพ่เล็กสุดให้โดยอัตโนมัติ</p>
+        </div>
+      </div>
+      <button onclick="toggleRulesModal(false)" class="mt-2 w-full py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-emerald-950 font-bold text-sm">
+        เข้าใจแล้ว (Got it!)
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== CLOUD CONFIG MODAL (CROSS-DEVICE INTERNET PLAY) ==================== -->
+  <div id="cloudConfigModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xl glass-panel gold-border rounded-3xl p-6 max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-emerald-700/60">
+        <div>
+          <h3 class="text-lg sm:text-xl font-extrabold text-yellow-300">🌐 ตั้งค่าเล่นข้ามเครื่องผ่านอินเทอร์เน็ต</h3>
+          <p class="text-xs text-emerald-200/80 mt-0.5">เชื่อมต่อฐานข้อมูลคลาวด์เพื่อให้เพื่อนคนละเครื่องเข้าห้องเดียวกันได้</p>
+        </div>
+        <button onclick="toggleCloudConfigModal(false)" class="w-8 h-8 rounded-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold">✕</button>
+      </div>
+
+      <div class="overflow-y-auto py-4 space-y-3 text-xs sm:text-sm text-emerald-100 leading-relaxed pr-1">
+        <div class="p-3 rounded-xl bg-emerald-900/50 border border-emerald-700/50 space-y-1.5">
+          <p class="font-bold text-yellow-300">วิธีเปิดใช้งานข้ามเครือข่ายอินเทอร์เน็ต (ทำครั้งเดียวในเครื่อง):</p>
+          <p>1. สร้างโปรเจกต์ฟรีบน Firebase Console แล้วเปิดใช้งาน <b>Authentication (Anonymous)</b> และ <b>Firestore Database (Test Mode)</b></p>
+          <p>2. คัดลอกออบเจกต์ <code class="text-yellow-200">firebaseConfig</code> มาวางในช่องด้านล่าง แล้วกด <b>บันทึกและเชื่อมต่อ</b></p>
+          <p>3. แชร์ไฟล์ HTML นี้หรือเปิดบนเว็บเดียวกัน และส่ง <b>รหัสห้อง 6 หลัก</b> ให้เพื่อนกรอกเข้าห้องได้เลย</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-yellow-300 mb-1">วาง JSON ของ Firebase Config ที่นี่:</label>
+          <textarea id="cloudConfigTextarea" rows="7" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}' class="w-full p-3 rounded-2xl bg-emerald-950/90 border border-emerald-600/60 focus:border-yellow-400 focus:outline-none font-mono text-xs text-white placeholder-emerald-500/50"></textarea>
+        </div>
+
+        <div id="cloudConfigErrorText" class="hidden text-xs text-rose-300 font-semibold"></div>
+      </div>
+
+      <div class="flex flex-wrap sm:flex-nowrap gap-2 pt-2">
+        <button onclick="clearSavedCloudConfig()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-rose-900/80 hover:bg-rose-800 border border-rose-500/40 text-xs sm:text-sm font-bold text-rose-100">
+          ใช้โหมดในเครื่อง (Local)
+        </button>
+        <button onclick="saveAndApplyCloudConfig()" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-emerald-950 font-extrabold text-xs sm:text-sm shadow-lg">
+          บันทึกและเชื่อมต่อออนไลน์
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HOST P2P WEBRTC MODAL ==================== -->
+  <div id="p2pModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl glass-panel gold-border rounded-3xl p-6 max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-emerald-700/60">
+        <div>
+          <h3 class="text-lg sm:text-xl font-extrabold text-yellow-300">🖥️ เชื่อมต่อตรงผ่านเครื่องผู้สร้างห้อง (WebRTC P2P)</h3>
+          <p class="text-xs text-emerald-200/80 mt-0.5">ใช้ไฟล์ HTML เปิดตรงได้เลยโดยไม่ต้องมีเซิร์ฟเวอร์กลางหรือฐานข้อมูล</p>
+        </div>
+        <button onclick="toggleP2pModal(false)" class="w-8 h-8 rounded-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold">✕</button>
+      </div>
+
+      <div class="overflow-y-auto py-4 space-y-4 text-xs sm:text-sm text-emerald-100 leading-relaxed pr-1">
+        <div class="p-3 rounded-xl bg-amber-950/60 border border-amber-500/40 text-xs text-amber-200">
+          ⚠️ <b>ข้อจำกัดของเบราว์เซอร์เพียวๆ (ไม่มี Server กลาง):</b> การเชื่อมข้ามเครือข่ายอินเทอร์เน็ตระหว่างเครื่องผู้สร้างและเครื่องเพื่อนต้องแลกเปลี่ยนรหัสสัญญาณ (Offer / Answer) 1 ครั้งต่อเพื่อน 1 เครื่อง หากอยู่คนละวงเน็ต/มี NAT เข้มงวดบางเครือข่ายอาจต้องใช้ STUN/TURN หรือโหมด Cloud แทน
+        </div>
+
+        <!-- Host Side -->
+        <div class="p-3.5 rounded-2xl bg-emerald-900/50 border border-emerald-600/40 space-y-2.5">
+          <div class="font-bold text-yellow-300">1. ฝั่งเครื่องผู้สร้างห้อง (Host): สร้างห้องก่อน แล้วกดสร้างรหัสเชิญให้เพื่อน</div>
+          <button onclick="hostCreateP2pInvite()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 text-emerald-950 font-extrabold text-xs shadow">
+            📡 สร้างรหัสเชิญห้อง (Host Offer)
+          </button>
+          <textarea id="p2pHostOfferBox" rows="3" readonly placeholder="รหัสเชิญของ Host จะปรากฏที่นี่..." class="w-full p-2.5 rounded-xl bg-emerald-950/90 border border-emerald-700/60 font-mono text-[11px] text-emerald-100"></textarea>
+          <div class="flex gap-2">
+            <button onclick="copyTextareaValue('p2pHostOfferBox', 'คัดลอกรหัสเชิญ Host แล้ว')" class="px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-xs font-bold text-yellow-300">
+              📋 คัดลอกรหัสเชิญ
+            </button>
+          </div>
+          <label class="block text-xs font-bold text-emerald-200 pt-1">วางรหัสตอบกลับจากเพื่อน (Peer Answer) แล้วกดเชื่อมต่อ:</label>
+          <div class="flex gap-2">
+            <input id="p2pHostAnswerInput" type="text" placeholder="วางรหัสตอบกลับจากเพื่อน..." class="flex-1 px-3 py-2 rounded-xl bg-emerald-950/90 border border-emerald-600/50 font-mono text-xs text-white" />
+            <button onclick="hostAcceptP2pAnswer()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shrink-0">
+              ยืนยันเพื่อนเข้าห้อง
+            </button>
+          </div>
+        </div>
+
+        <!-- Guest / Friend Side -->
+        <div class="p-3.5 rounded-2xl bg-emerald-900/50 border border-emerald-600/40 space-y-2.5">
+          <div class="font-bold text-yellow-300">2. ฝั่งเครื่องเพื่อน (Joiner): วางรหัสเชิญจาก Host เพื่อสร้างรหัสตอบกลับ</div>
+          <input id="p2pGuestOfferInput" type="text" placeholder="วางรหัสเชิญจากเครื่อง Host ที่นี่..." class="w-full px-3 py-2 rounded-xl bg-emerald-950/90 border border-emerald-600/50 font-mono text-xs text-white" />
+          <button onclick="guestCreateP2pAnswer()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">
+            🔗 สร้างรหัสตอบกลับส่งให้ Host
+          </button>
+          <textarea id="p2pGuestAnswerBox" rows="3" readonly placeholder="รหัสตอบกลับจะปรากฏที่นี่ ให้ส่งกลับไปให้เครื่อง Host..." class="w-full p-2.5 rounded-xl bg-emerald-950/90 border border-emerald-700/60 font-mono text-[11px] text-sky-100"></textarea>
+          <button onclick="copyTextareaValue('p2pGuestAnswerBox', 'คัดลอกรหัสตอบกลับแล้ว ส่งให้ Host ได้เลย')" class="px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-xs font-bold text-yellow-300">
+            📋 คัดลอกรหัสตอบกลับ
+          </button>
+        </div>
+      </div>
+
+      <button onclick="toggleP2pModal(false)" class="mt-2 w-full py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-emerald-950 font-bold text-sm">
+        ปิดหน้าต่าง
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== DECK AUDIT & CARD COUNTER MODAL ==================== -->
+  <div id="auditModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl glass-panel gold-border rounded-3xl p-6 max-h-[88vh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-emerald-700/60">
+        <div>
+          <h3 class="text-lg sm:text-xl font-extrabold text-yellow-300">🔍 ตรวจสอบสำรับ & นับไพ่ที่ลงไปแล้ว</h3>
+          <p id="auditSummarySubtitle" class="text-xs text-emerald-200/80 mt-0.5">กำลังโหลดข้อมูลสำรับ...</p>
+        </div>
+        <button onclick="toggleAuditModal(false)" class="w-8 h-8 rounded-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold">✕</button>
+      </div>
+
+      <div class="overflow-y-auto py-4 space-y-4 pr-1">
+        <!-- Integrity Verification Banner -->
+        <div id="auditIntegrityBanner" class="p-3 rounded-2xl bg-emerald-900/60 border border-emerald-500/40 text-xs sm:text-sm text-emerald-100 flex items-center justify-between gap-2">
+          <span>✅ สถานะสำรับ: ตรวจสอบความถูกต้องครบ 100% (ไม่มีไพ่เกินจำนวน)</span>
+        </div>
+
+        <!-- Rank Breakdown Grid (3 to 2) -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-yellow-300">จำนวนไพ่ที่ลงบนโต๊ะแล้วแยกตามแต้ม (ลงแล้ว / สูงสุดในสำรับ)</span>
+          </div>
+          <div id="auditRankGrid" class="grid grid-cols-4 sm:grid-cols-7 gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Played Cards History Log -->
+        <div>
+          <span class="block text-xs font-bold uppercase tracking-wider text-yellow-300 mb-2">ประวัติการลงไพ่ในรอบนี้ (ล่าสุดอยู่บนสุด)</span>
+          <div id="auditHistoryList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-xs">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <button onclick="toggleAuditModal(false)" class="mt-2 w-full py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-emerald-950 font-bold text-sm">
+        ปิดหน้าต่างตรวจสอบ
+      </button>
+    </div>
+  </div>
+
+  <!-- FIREBASE & GAME LOGIC MODULE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== 1. FIREBASE INITIALIZATION ====================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'thai-slave-8p-default';
+    const CLOUD_CONFIG_WIN_KEY = 'THAI_SLAVE_FIREBASE_CONFIG=';
+    const CLOUD_CONFIG_WIN_END = '||END_CFG||';
+
+    function loadSavedCloudConfigFromWindow() {
+      try {
+        if (!window.name || !window.name.includes(CLOUD_CONFIG_WIN_KEY)) return null;
+        const start = window.name.indexOf(CLOUD_CONFIG_WIN_KEY) + CLOUD_CONFIG_WIN_KEY.length;
+        const end = window.name.indexOf(CLOUD_CONFIG_WIN_END, start);
+        if (end <= start) return null;
+        return JSON.parse(decodeURIComponent(window.name.slice(start, end)));
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveCloudConfigToWindow(cfgObj) {
+      try {
+        const encoded = CLOUD_CONFIG_WIN_KEY + encodeURIComponent(JSON.stringify(cfgObj)) + CLOUD_CONFIG_WIN_END;
+        let current = window.name || '';
+        const start = current.indexOf(CLOUD_CONFIG_WIN_KEY);
+        if (start !== -1) {
+          const end = current.indexOf(CLOUD_CONFIG_WIN_END, start);
+          if (end !== -1) {
+            current = current.slice(0, start) + encoded + current.slice(end + CLOUD_CONFIG_WIN_END.length);
+          }
+        } else {
+          current += encoded;
+        }
+        window.name = current;
+      } catch (_) {}
+    }
+
+    function clearCloudConfigFromWindow() {
+      try {
+        if (!window.name || !window.name.includes(CLOUD_CONFIG_WIN_KEY)) return;
+        const start = window.name.indexOf(CLOUD_CONFIG_WIN_KEY);
+        const end = window.name.indexOf(CLOUD_CONFIG_WIN_END, start);
+        if (end !== -1) {
+          window.name = window.name.slice(0, start) + window.name.slice(end + CLOUD_CONFIG_WIN_END.length);
+        }
+      } catch (_) {}
+    }
+
+    function resolveFirebaseConfig() {
+      // 1. Check shareable URL query parameter (?cloud=...) first for effortless friend joins
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const cloudParam = params.get('cloud');
+        if (cloudParam) {
+          const decoded = JSON.parse(decodeURIComponent(atob(cloudParam)));
+          if (decoded && decoded.apiKey && decoded.projectId) {
+            saveCloudConfigToWindow(decoded);
+            return decoded;
+          }
+        }
+      } catch (_) {}
+
+      // 2. Check injected global config
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try {
+          return typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+        } catch (_) {}
+      }
+
+      // 3. Fallback to saved session config
+      return loadSavedCloudConfigFromWindow();
+    }
+
+    let firebaseConfig = resolveFirebaseConfig();
+
+    let app = null;
+    let auth = null;
+    let db = null;
+    let currentUser = null;
+    let currentRoomId = null;
+    let roomUnsubscribe = null;
+    let roomState = null;
+    let isLocalStandaloneMode = false;
+    let broadcastChannel = null;
+    const localRoomsStore = new Map();
+    const p2pPeers = new Map();
+    let pendingHostPeer = null;
+    let selectedCardIds = new Set();
+    let sortMode = 'rank'; // 'rank' or 'suit'
+    let botTimer = null;
+    let scheduledBotTurnKey = null;
+    let turnCountdownInterval = null;
+    let autoPassTriggeredForTurnKey = null;
+    let isProcessingMove = false;
+    let isBotExecuting = false;
+    let isChatOpen = false;
+    let lastSeenChatCount = 0;
+    let currentLang = 'th';
+
+    const TURN_LIMIT_SECONDS = 60;
+    const BOT_THINK_MIN_MS = 10000;
+    const BOT_THINK_MAX_MS = 15000;
+
+    const AVATARS = ['😎', '🤠', '🐯', '🦊', '🐼', '🐸', '🦁', '🐲', '👻', '🤖', '🥷', '🧙‍♂️'];
+    let selectedAvatarIdx = Math.floor(Math.random() * AVATARS.length);
+
+    // Translations Dictionary
+    const I18N = {
+      th: {
+        appTitle: 'ไพ่สลาฟ ออนไลน์',
+        appSubtitle: 'สูงสุด 8 คน • กติกาสลาฟไทยแท้',
+        roomLabel: 'ห้อง:',
+        chatBtn: 'แชทห้อง',
+        chatTitle: 'แชทในห้อง (Room Chat)',
+        chatEmptyHint: 'ยังไม่มีข้อความ เริ่มพิมพ์คุยกับเพื่อนในห้องได้เลย!',
+        sendBtn: 'ส่ง',
+        auditBtn: 'นับไพ่ / ตรวจสอบ',
+        rulesBtn: 'กติกา',
+        leaveBtn: 'ออก',
+        welcomeTitle: 'ไพ่สลาฟ มัลติเพลเยอร์',
+        welcomeDesc: 'ชวนเพื่อนเล่นออนไลน์ได้สูงสุด 8 คน หรือเพิ่มบอท AI ได้ทันที',
+        yourNameLabel: 'ชื่อผู้เล่นของคุณ',
+        createRoomTitle: 'สร้างห้องใหม่ (Create Room)',
+        createBtn: 'สร้างห้อง',
+        orDivider: 'หรือเข้าร่วมห้อง',
+        joinRoomTitle: 'เข้าร่วมห้องเพื่อน (Join Room)',
+        joinBtn: 'เข้าห้อง',
+        lobbyBadge: 'ห้องรอเริ่มเกม',
+        roomCodeHeading: 'รหัสห้อง:',
+        addBotBtn: '+ เพิ่มบอท',
+        fillBotsBtn: 'เติมบอทให้ครบ 8',
+        playersSeatedLabel: 'ผู้เล่นในห้อง',
+        deckRuleHint: '* 5–8 คน ใช้ไพ่ 2 สำรับ (104 ใบ) อัตโนมัติ',
+        startGameBtn: 'เริ่มเกมไพ่สลาฟ!',
+        waitingHostText: 'รอหัวหน้าห้องกดเริ่มเกม...',
+        roundLabel: 'รอบที่',
+        emptyTableHint: 'ยังไม่มีไพ่บนโต๊ะ',
+        sortRankBtn: 'เรียงแต้ม',
+        sortSuitBtn: 'เรียงดอก',
+        clearBtn: 'ล้างเลือก',
+        passBtn: 'ผ่าน (หมอบ)',
+        playBtn: 'ลงไพ่',
+        roundOverTitle: 'จบการแข่งขันรอบนี้!',
+        roundOverDesc: 'สรุปตำแหน่งประจำรอบ (จะใช้แลกไพ่ในรอบถัดไป)',
+        nextRoundBtn: 'เริ่มรอบถัดไป (แลกไพ่อัตโนมัติ)',
+        waitHostNextRound: 'รอหัวหน้าห้องกดเริ่มรอบถัดไป...'
+      },
+      en: {
+        appTitle: 'Thai Slave Online',
+        appSubtitle: 'Up to 8 Players • Authentic Rules',
+        roomLabel: 'Room:',
+        chatBtn: 'Chat',
+        chatTitle: 'Room Text Chat',
+        chatEmptyHint: 'No messages yet. Say hello to players in the room!',
+        sendBtn: 'Send',
+        auditBtn: 'Deck Audit',
+        rulesBtn: 'Rules',
+        leaveBtn: 'Leave',
+        welcomeTitle: 'Thai Slave Multiplayer',
+        welcomeDesc: 'Play online with up to 8 friends or add AI bots instantly',
+        yourNameLabel: 'Your Nickname',
+        createRoomTitle: 'Create New Room',
+        createBtn: 'Create',
+        orDivider: 'OR JOIN EXISTING ROOM',
+        joinRoomTitle: 'Join Friend\'s Room',
+        joinBtn: 'Join',
+        lobbyBadge: 'Waiting Lobby',
+        roomCodeHeading: 'Room Code:',
+        addBotBtn: '+ Add Bot',
+        fillBotsBtn: 'Fill to 8 with Bots',
+        playersSeatedLabel: 'Seated Players',
+        deckRuleHint: '* 5–8 players automatically uses 2 decks (104 cards)',
+        startGameBtn: 'Start Thai Slave!',
+        waitingHostText: 'Waiting for host to start...',
+        roundLabel: 'Round',
+        emptyTableHint: 'No cards on table yet',
+        sortRankBtn: 'Sort Rank',
+        sortSuitBtn: 'Sort Suit',
+        clearBtn: 'Clear',
+        passBtn: 'Pass',
+        playBtn: 'Play Cards',
+        roundOverTitle: 'Round Finished!',
+        roundOverDesc: 'Final titles for this round (used for next round card tax)',
+        nextRoundBtn: 'Start Next Round (Auto Card Swap)',
+        waitHostNextRound: 'Waiting for host to start next round...'
+      }
+    };
+
+    // ==================== 2. CARD & RULE ENGINE ====================
+    // Ranks: 3=0, 4=1, 5=2, 6=3, 7=4, 8=5, 9=6, 10=7, J=8, Q=9, K=10, A=11, 2=12
+    const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
+    // Suits: Clubs (0) < Diamonds (1) < Hearts (2) < Spades (3)
+    const SUITS = [
+      { id: 0, symbol: '♣', name: 'Clubs', color: 'text-slate-900' },
+      { id: 1, symbol: '♦', name: 'Diamonds', color: 'text-rose-600' },
+      { id: 2, symbol: '♥', name: 'Hearts', color: 'text-rose-600' },
+      { id: 3, symbol: '♠', name: 'Spades', color: 'text-slate-900' }
+    ];
+
+    function createDecks(numDecks = 1) {
+      const safeNumDecks = numDecks === 2 ? 2 : 1;
+      const cards = [];
+      const seenIds = new Set();
+
+      for (let d = 0; d < safeNumDecks; d++) {
+        for (let r = 0; r < RANKS.length; r++) {
+          for (let s = 0; s < SUITS.length; s++) {
+            const id = `d${d}_r${r}_s${s}`;
+            if (seenIds.has(id)) {
+              throw new Error(`Duplicate card ID generated: ${id}`);
+            }
+            seenIds.add(id);
+            cards.push({
+              id,
+              deck: d,
+              rank: r,
+              suit: s,
+              label: RANKS[r],
+              suitSymbol: SUITS[s].symbol
+            });
+          }
+        }
+      }
+
+      // Strict In-Place Fisher-Yates Shuffle
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const temp = cards[i];
+        cards[i] = cards[j];
+        cards[j] = temp;
+      }
+
+      // Assertion: exact total count (52 or 104)
+      if (cards.length !== 52 * safeNumDecks) {
+        throw new Error(`Invalid deck size: expected ${52 * safeNumDecks}, got ${cards.length}`);
+      }
+      return cards;
+    }
+
+    /**
+     * Audits an array of card objects to guarantee:
+     * 1. Zero duplicate card IDs
+     * 2. No rank exceeds maxPerRank (4 for 1 deck, 8 for 2 decks)
+     */
+    function auditCardCollection(cards, numDecks) {
+      const maxPerRank = 4 * numDecks;
+      const idSet = new Set();
+      const rankCounts = Array(13).fill(0);
+
+      for (const c of cards) {
+        if (idSet.has(c.id)) {
+          return { valid: false, reason: `พบไพ่ ID ซ้ำ: ${c.id}` };
+        }
+        idSet.add(c.id);
+        rankCounts[c.rank] = (rankCounts[c.rank] || 0) + 1;
+        if (rankCounts[c.rank] > maxPerRank) {
+          return {
+            valid: false,
+            reason: `ไพ่แต้ม ${RANKS[c.rank]} เกินจำนวน (${rankCounts[c.rank]}/${maxPerRank})`
+          };
+        }
+      }
+      return { valid: true, rankCounts, total: cards.length, maxPerRank };
+    }
+
+    function compareCards(a, b) {
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      if (a.suit !== b.suit) return a.suit - b.suit;
+      return a.deck - b.deck;
+    }
+
+    function sortCardsArray(cards, mode = 'rank') {
+      return [...cards].sort((a, b) => {
+        if (mode === 'suit') {
+          if (a.suit !== b.suit) return a.suit - b.suit;
+          return a.rank - b.rank;
+        }
+        return compareCards(a, b);
+      });
+    }
+
+    /**
+     * Evaluates a selected array of cards into a Thai Slave combination:
+     * Returns { valid: boolean, type: 'single'|'pair'|'triple'|'quad', rank: number, maxSuit: number, count: number, reason: string }
+     */
+    function evaluateCombo(cards) {
+      if (!cards || cards.length === 0) {
+        return { valid: false, reason: 'กรุณาเลือกไพ่อย่างน้อย 1 ใบ' };
+      }
+      if (cards.length > 4) {
+        return { valid: false, reason: 'ไพ่สลาฟลงได้สูงสุดครั้งละ 4 ใบ (โฟร์การ์ด)' };
+      }
+
+      const firstRank = cards[0].rank;
+      const allSameRank = cards.every(c => c.rank === firstRank);
+      if (!allSameRank) {
+        return { valid: false, reason: 'ไพ่หลายใบต้องมีแต้มเดียวกัน (คู่ / ตอง / โฟร์การ์ด)' };
+      }
+
+      const maxSuit = Math.max(...cards.map(c => c.suit));
+      const typeMap = {
+        1: 'single',
+        2: 'pair',
+        3: 'triple',
+        4: 'quad'
+      };
+
+      return {
+        valid: true,
+        type: typeMap[cards.length],
+        rank: firstRank,
+        maxSuit: maxSuit,
+        count: cards.length
+      };
+    }
+
+    /**
+     * Checks if `candidateCards` can legally beat `currentPile`
+     * Includes authentic Thai Slave special rules:
+     * - Triple (ตอง 3 ใบ) beats Single (1 ใบ) or lower Triple
+     * - Quad (โฟร์การ์ด 4 ใบ) beats Pair (2 ใบ) or lower Quad
+     */
+    function canBeatPile(candidateCards, currentPile, mustInclude3Club = false) {
+      const combo = evaluateCombo(candidateCards);
+      if (!combo.valid) return { ok: false, reason: combo.reason };
+
+      // Check 3 of Clubs rule on very first turn of Round 1
+      if (mustInclude3Club) {
+        const has3Club = candidateCards.some(c => c.rank === 0 && c.suit === 0);
+        if (!has3Club) {
+          return { ok: false, reason: 'ตาแรกของรอบ 1 ต้องลงไพ่ที่มี 3♣ (สามดอกจิก)!' };
+        }
+      }
+
+      // If table pile is empty, any valid combo is allowed
+      if (!currentPile || !currentPile.cards || currentPile.cards.length === 0) {
+        return { ok: true, combo };
+      }
+
+      const pileType = currentPile.type;
+      const pileRank = currentPile.rank;
+      const pileMaxSuit = currentPile.maxSuit;
+
+      // Case 1: Same combination type
+      if (combo.type === pileType) {
+        if (combo.rank > pileRank) return { ok: true, combo };
+        if (combo.rank === pileRank && combo.maxSuit > pileMaxSuit) return { ok: true, combo };
+        return { ok: false, reason: 'แต้มหรือดอกต้องใหญ่กว่าไพ่บนโต๊ะ!' };
+      }
+
+      // Case 2: Triple (ตอง) beats Single (ไพ่เดี่ยว)
+      if (combo.type === 'triple' && pileType === 'single') {
+        return { ok: true, combo };
+      }
+
+      // Case 3: Quad / Four of a Kind (โฟร์การ์ด) beats Pair (ไพ่คู่)
+      if (combo.type === 'quad' && pileType === 'pair') {
+        return { ok: true, combo };
+      }
+
+      return {
+        ok: false,
+        reason: `ต้องลงไพ่แบบ "${getComboLabel(pileType)}" (หรือ ตองทับเดี่ยว / โฟร์การ์ดทับคู่)`
+      };
+    }
+
+    function getComboLabel(type) {
+      const map = {
+        single: 'ไพ่เดี่ยว (Single)',
+        pair: 'ไพ่คู่ (Pair)',
+        triple: 'ไพ่ตอง (Triple)',
+        quad: 'โฟร์การ์ด (Four of a Kind)'
+      };
+      return map[type] || type;
+    }
+
+    function getTitleBadgeInfo(title) {
+      switch (title) {
+        case 'king':
+          return { label: '👑 คิง (King)', cls: 'bg-yellow-400/25 text-yellow-300 border-yellow-400/60' };
+        case 'queen':
+          return { label: '👸 ควีน (Queen)', cls: 'bg-pink-400/20 text-pink-200 border-pink-400/50' };
+        case 'slave':
+          return { label: '💀 สลาฟ (Slave)', cls: 'bg-rose-950/90 text-rose-300 border-rose-500/60' };
+        case 'vice_slave':
+          return { label: '⛓️ รองสลาฟ', cls: 'bg-amber-950/80 text-amber-300 border-amber-500/50' };
+        default:
+          return { label: '🧑‍🌾 ประชาชน', cls: 'bg-emerald-800/70 text-emerald-200 border-emerald-500/40' };
+      }
+    }
+
+    // ==================== 3. FIREBASE & ROOM SYNC ====================
+    async function initFirebase() {
+      const statusEl = document.getElementById('authStatusText');
+      firebaseConfig = resolveFirebaseConfig();
+
+      if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
+        isLocalStandaloneMode = true;
+        ensureBroadcastChannel();
+        currentUser = { uid: getOrCreateLocalUserId(), isAnonymous: true };
+        if (statusEl) {
+          statusEl.textContent = '🖥️ โหมดในเครื่อง / P2P พร้อมใช้งาน (สร้างห้องหรือเพิ่มบอทได้เลย)';
+          statusEl.className = 'mt-4 text-center text-xs text-emerald-300';
+        }
+        return;
+      }
+
+      try {
+        if (!app) {
+          app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+        }
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else if (!auth.currentUser) {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          if (user) {
+            isLocalStandaloneMode = false;
+            currentUser = user;
+            if (statusEl) {
+              statusEl.textContent = '🟢 เชื่อมต่อออนไลน์ข้ามเครื่องพร้อมเล่นแล้ว';
+              statusEl.className = 'mt-4 text-center text-xs text-emerald-300';
+            }
+          }
+        });
+      } catch (err) {
+        console.warn('Firebase init fallback to local standalone mode:', err);
+        isLocalStandaloneMode = true;
+        ensureBroadcastChannel();
+        currentUser = { uid: getOrCreateLocalUserId(), isAnonymous: true };
+        if (statusEl) {
+          statusEl.textContent = '🖥️ โหมดในเครื่อง / P2P พร้อมใช้งาน (Offline Fallback)';
+          statusEl.className = 'mt-4 text-center text-xs text-amber-300';
+        }
+      }
+    }
+
+    function buildShareableRoomUrl(roomId) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('room', roomId);
+        if (firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId) {
+          url.searchParams.set('cloud', btoa(encodeURIComponent(JSON.stringify(firebaseConfig))));
+        }
+        return url.toString();
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function getAutoJoinRoomFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const room = params.get('room');
+        return room ? room.trim().toUpperCase() : '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    window.toggleCloudConfigModal = function (show) {
+      const modal = document.getElementById('cloudConfigModal');
+      const errEl = document.getElementById('cloudConfigErrorText');
+      if (errEl) errEl.classList.add('hidden');
+      if (show) {
+        const ta = document.getElementById('cloudConfigTextarea');
+        if (ta && firebaseConfig && !ta.value.trim()) {
+          ta.value = JSON.stringify(firebaseConfig, null, 2);
+        }
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    };
+
+    function ensureBroadcastChannel() {
+      if (typeof BroadcastChannel !== 'undefined' && !broadcastChannel) {
+        broadcastChannel = new BroadcastChannel('thai_slave_8p_local_channel');
+        broadcastChannel.onmessage = (event) => {
+          const payload = event.data;
+          if (!payload || !payload.roomId || !payload.data) return;
+          localRoomsStore.set(payload.roomId, payload.data);
+          if (currentRoomId === payload.roomId) {
+            roomState = payload.data;
+            onRoomStateUpdated();
+          }
+        };
+      }
+    }
+
+    function broadcastRoomStateToP2p(roomId, data) {
+      for (const [peerKey, entry] of p2pPeers.entries()) {
+        if (entry.dc && entry.dc.readyState === 'open') {
+          try {
+            entry.dc.send(JSON.stringify({ type: 'room_sync', roomId, data }));
+          } catch (err) {
+            console.warn('P2P send error:', peerKey, err);
+          }
+        }
+      }
+    }
+
+    function getOrCreateLocalUserId() {
+      try {
+        const match = window.name && window.name.match(/SLAVE_LOCAL_UID=([A-Za-z0-9_-]+)/);
+        if (match && match[1]) return match[1];
+        const generated = 'local_' + Math.random().toString(36).slice(2, 10);
+        window.name = (window.name || '') + `|SLAVE_LOCAL_UID=${generated}|`;
+        return generated;
+      } catch (_) {
+        return 'local_' + Math.random().toString(36).slice(2, 10);
+      }
+    }
+
+    function readLocalRoom(roomId) {
+      if (localRoomsStore.has(roomId)) {
+        return localRoomsStore.get(roomId);
+      }
+      try {
+        if (window.name && window.name.includes('SLAVE_ROOM_' + roomId + '=')) {
+          const marker = 'SLAVE_ROOM_' + roomId + '=';
+          const start = window.name.indexOf(marker) + marker.length;
+          const end = window.name.indexOf('||END_ROOM||', start);
+          if (end > start) {
+            const parsed = JSON.parse(decodeURIComponent(window.name.slice(start, end)));
+            localRoomsStore.set(roomId, parsed);
+            return parsed;
+          }
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function writeLocalRoom(roomId, data) {
+      localRoomsStore.set(roomId, data);
+      try {
+        const marker = 'SLAVE_ROOM_' + roomId + '=';
+        const endMarker = '||END_ROOM||';
+        const encoded = marker + encodeURIComponent(JSON.stringify(data)) + endMarker;
+        let currentWinName = window.name || '';
+        const existingStart = currentWinName.indexOf(marker);
+        if (existingStart !== -1) {
+          const existingEnd = currentWinName.indexOf(endMarker, existingStart);
+          if (existingEnd !== -1) {
+            currentWinName =
+              currentWinName.slice(0, existingStart) +
+              encoded +
+              currentWinName.slice(existingEnd + endMarker.length);
+          }
+        } else if (currentWinName.length + encoded.length < 1800000) {
+          currentWinName += encoded;
+        }
+        window.name = currentWinName;
+      } catch (_) {}
+
+      ensureBroadcastChannel();
+      if (broadcastChannel) {
+        try {
+          broadcastChannel.postMessage({ roomId, data });
+        } catch (_) {}
+      }
+    }
+
+    async function fetchRoomData(roomId) {
+      if (isLocalStandaloneMode) {
+        return readLocalRoom(roomId);
+      }
+      const snap = await getDoc(getRoomDocRef(roomId));
+      return snap.exists() ? snap.data() : null;
+    }
+
+    async function saveNewRoomData(roomId, data) {
+      if (isLocalStandaloneMode) {
+        writeLocalRoom(roomId, data);
+        broadcastRoomStateToP2p(roomId, data);
+        if (currentRoomId === roomId) {
+          roomState = data;
+          onRoomStateUpdated();
+        }
+        return;
+      }
+      await setDoc(getRoomDocRef(roomId), data);
+    }
+
+    async function updateRoomData(roomId, patchObj) {
+      if (isLocalStandaloneMode) {
+        const current = readLocalRoom(roomId) || roomState || {};
+        const merged = { ...current, ...patchObj };
+        writeLocalRoom(roomId, merged);
+        broadcastRoomStateToP2p(roomId, merged);
+        if (currentRoomId === roomId) {
+          roomState = merged;
+          onRoomStateUpdated();
+        }
+        return;
+      }
+      await updateDoc(getRoomDocRef(roomId), patchObj);
+    }
+
+    function attachDataChannelListeners(dc, role, peerId) {
+      dc.onopen = () => {
+        showToast(role === 'host' ? 'เชื่อมต่อกับเครื่องเพื่อนผ่าน P2P สำเร็จแล้ว!' : 'เชื่อมต่อกับเครื่อง Host สำเร็จแล้ว!', 'success');
+        if (role === 'host' && currentRoomId && roomState) {
+          dc.send(JSON.stringify({ type: 'room_sync', roomId: currentRoomId, data: roomState }));
+        }
+      };
+
+      dc.onmessage = async (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (!msg || !msg.roomId) return;
+
+          if (msg.type === 'room_sync' && msg.data) {
+            localRoomsStore.set(msg.roomId, msg.data);
+            if (!currentRoomId) {
+              subscribeToRoom(msg.roomId);
+            } else if (currentRoomId === msg.roomId) {
+              roomState = msg.data;
+              onRoomStateUpdated();
+            }
+          } else if (msg.type === 'guest_action' && role === 'host') {
+            // Forward guest state/action to host's authoritative room state
+            if (msg.patch && currentRoomId === msg.roomId) {
+              await updateRoomData(msg.roomId, msg.patch);
+            }
+          }
+        } catch (err) {
+          console.warn('P2P message parse error:', err);
+        }
+      };
+
+      dc.onclose = () => {
+        p2pPeers.delete(peerId);
+      };
+    }
+
+    function sendPatchToHostIfGuest(roomId, patchObj) {
+      if (!isLocalStandaloneMode) return false;
+      if (roomState && roomState.hostId === currentUser?.uid) return false;
+      let sent = false;
+      for (const entry of p2pPeers.values()) {
+        if (entry.dc && entry.dc.readyState === 'open') {
+          entry.dc.send(JSON.stringify({ type: 'guest_action', roomId, patch: patchObj }));
+          sent = true;
+        }
+      }
+      return sent;
+    }
+
+    function onRoomStateUpdated() {
+      if (!roomState) return;
+      renderApp();
+      renderChatPanel();
+      scheduleBotTurnIfNeeded();
+    }
+
+    window.toggleP2pModal = function (show) {
+      const modal = document.getElementById('p2pModal');
+      if (show) modal.classList.remove('hidden');
+      else modal.classList.add('hidden');
+    };
+
+    window.copyTextareaValue = function (elementId, toastMsg) {
+      const el = document.getElementById(elementId);
+      if (!el || !el.value) return;
+      el.select();
+      document.execCommand('copy');
+      showToast(toastMsg, 'success');
+    };
+
+    async function waitForIceGathering(pc) {
+      if (pc.iceGatheringState === 'complete') return;
+      await new Promise((resolve) => {
+        const timeout = setTimeout(resolve, 2500);
+        const check = () => {
+          if (pc.iceGatheringState === 'complete') {
+            clearTimeout(timeout);
+            pc.removeEventListener('icegatheringstatechange', check);
+            resolve();
+          }
+        };
+        pc.addEventListener('icegatheringstatechange', check);
+      });
+    }
+
+    window.hostCreateP2pInvite = async function () {
+      if (!currentRoomId || !roomState || roomState.hostId !== currentUser?.uid) {
+        showToast('กรุณาสร้างห้องก่อน แล้วจึงกดสร้างรหัสเชิญ', 'warn');
+        return;
+      }
+      try {
+        const pc = new RTCPeerConnection({
+          iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+        });
+        const peerId = 'peer_' + Date.now();
+        const dc = pc.createDataChannel('thai_slave_p2p');
+        attachDataChannelListeners(dc, 'host', peerId);
+        p2pPeers.set(peerId, { pc, dc });
+        pendingHostPeer = { pc, dc, peerId };
+
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await waitForIceGathering(pc);
+
+        const packet = {
+          roomId: currentRoomId,
+          sdp: pc.localDescription
+        };
+        document.getElementById('p2pHostOfferBox').value = btoa(encodeURIComponent(JSON.stringify(packet)));
+        showToast('สร้างรหัสเชิญเรียบร้อย ส่งให้เพื่อนวางในช่องที่ 2 ได้เลย', 'success');
+      } catch (err) {
+        showToast('สร้างรหัสเชิญไม่สำเร็จ: ' + err.message, 'error');
+      }
+    };
+
+    window.hostAcceptP2pAnswer = async function () {
+      const raw = document.getElementById('p2pHostAnswerInput').value.trim();
+      if (!raw || !pendingHostPeer) {
+        showToast('กรุณาสร้างรหัสเชิญก่อน และวางรหัสตอบกลับจากเพื่อน', 'warn');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(decodeURIComponent(atob(raw)));
+        await pendingHostPeer.pc.setRemoteDescription(new RTCSessionDescription(parsed.sdp));
+        document.getElementById('p2pHostAnswerInput').value = '';
+        pendingHostPeer = null;
+        showToast('กำลังเชื่อมช่องทางกับเครื่องเพื่อน...', 'info');
+      } catch (err) {
+        showToast('รหัสตอบกลับไม่ถูกต้อง: ' + err.message, 'error');
+      }
+    };
+
+    window.guestCreateP2pAnswer = async function () {
+      const raw = document.getElementById('p2pGuestOfferInput').value.trim();
+      if (!raw) {
+        showToast('กรุณาวางรหัสเชิญจากเครื่อง Host ก่อน', 'warn');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(decodeURIComponent(atob(raw)));
+        const pc = new RTCPeerConnection({
+          iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+        });
+        const peerId = 'host_' + Date.now();
+
+        pc.ondatachannel = (event) => {
+          attachDataChannelListeners(event.channel, 'guest', peerId);
+          p2pPeers.set(peerId, { pc, dc: event.channel });
+        };
+
+        await pc.setRemoteDescription(new RTCSessionDescription(parsed.sdp));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await waitForIceGathering(pc);
+
+        const outPacket = {
+          roomId: parsed.roomId,
+          sdp: pc.localDescription
+        };
+        document.getElementById('p2pGuestAnswerBox').value = btoa(encodeURIComponent(JSON.stringify(outPacket)));
+        showToast('สร้างรหัสตอบกลับแล้ว คัดลอกส่งกลับให้ Host ได้เลย', 'success');
+      } catch (err) {
+        showToast('สร้างรหัสตอบกลับไม่สำเร็จ: ' + err.message, 'error');
+      }
+    };
+
+    window.saveAndApplyCloudConfig = async function () {
+      const raw = document.getElementById('cloudConfigTextarea').value.trim();
+      const errEl = document.getElementById('cloudConfigErrorText');
+
+      // Extract {...} block even if user pasted "const firebaseConfig = { ... };"
+      const braceStart = raw.indexOf('{');
+      const braceEnd = raw.lastIndexOf('}');
+      const jsonCandidate = braceStart !== -1 && braceEnd > braceStart ? raw.slice(braceStart, braceEnd + 1) : raw;
+
+      // Allow pasting JS-style object keys by normalizing if needed
+      const normalizedJson = jsonCandidate
+        .replace(/\/\/.*$/gm, '')
+        .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+        .replace(/'/g, '"')
+        .replace(/,\s*}/g, '}');
+
+      let parsed = null;
+      try {
+        parsed = JSON.parse(normalizedJson);
+      } catch (_) {
+        errEl.textContent = 'รูปแบบ Config ไม่ถูกต้อง กรุณาคัดลอกส่วนที่มี { ... } ของ firebaseConfig มาวาง';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (!parsed || !parsed.apiKey || !parsed.projectId) {
+        errEl.textContent = 'ต้องระบุอย่างน้อย apiKey และ projectId ของ Firebase';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      saveCloudConfigToWindow(parsed);
+      toggleCloudConfigModal(false);
+      await initFirebase();
+      showToast('เชื่อมต่อโหมดออนไลน์ข้ามเครื่องเรียบร้อยแล้ว!', 'success');
+    };
+
+    window.clearSavedCloudConfig = async function () {
+      clearCloudConfigFromWindow();
+      firebaseConfig = null;
+      toggleCloudConfigModal(false);
+      await initFirebase();
+      showToast('เปลี่ยนกลับเป็นโหมดเล่นในเครื่อง (Local) แล้ว', 'info');
+    };
+
+    function getRoomDocRef(roomId) {
+      // RULE 1: Strict path /artifacts/{appId}/public/data/{collectionName}/{docId}
+      return doc(db, 'artifacts', appId, 'public', 'data', 'thai_slave_rooms', roomId);
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let res = '';
+      for (let i = 0; i < 6; i++) {
+        res += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return res;
+    }
+
+    window.handleCreateRoom = async function () {
+      if (!currentUser) {
+        showToast('กำลังเตรียมระบบ กรุณารอสักครู่...', 'warn');
+        return;
+      }
+      const nameInput = document.getElementById('playerNameInput').value.trim();
+      const playerName = nameInput || `Player_${currentUser.uid.slice(-4)}`;
+      const customCode = document.getElementById('customRoomInput').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const roomId = customCode.length >= 3 ? customCode : generateRoomCode();
+
+      const btn = document.getElementById('createRoomBtn');
+      btn.disabled = true;
+
+      try {
+        const existing = await fetchRoomData(roomId);
+        if (existing) {
+          showToast(`รหัสห้อง "${roomId}" มีอยู่แล้ว กรุณาใช้รหัสอื่น`, 'error');
+          btn.disabled = false;
+          return;
+        }
+
+        const initialRoomData = {
+          roomId,
+          hostId: currentUser.uid,
+          status: 'lobby', // 'lobby' | 'playing' | 'round_end'
+          round: 1,
+          deckCount: 1,
+          players: [
+            {
+              uid: currentUser.uid,
+              name: playerName,
+              avatar: AVATARS[selectedAvatarIdx],
+              isBot: false,
+              ready: true,
+              title: 'citizen',
+              passed: false,
+              finishedOrder: null,
+              handJson: '[]',
+              cardCount: 0,
+              emote: null,
+              emoteTime: 0
+            }
+          ],
+          turnIndex: 0,
+          turnStartedAt: Date.now(),
+          mustInclude3Club: false,
+          currentPile: null, // { playerUid, playerName, type, rank, maxSuit, cards }
+          pileStack: [], // Layered history of plays within the current trick for stacked visual display
+          playedCardsHistory: [], // Tracks all cards played during the current round for audit
+          chatMessages: [], // Real-time text chat messages
+          lastExchangeNote: '',
+          updatedAt: Date.now()
+        };
+
+        await saveNewRoomData(roomId, initialRoomData);
+        subscribeToRoom(roomId);
+      } catch (err) {
+        console.error(err);
+        showToast('สร้างห้องไม่สำเร็จ: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.handleJoinRoom = async function () {
+      if (!currentUser) {
+        showToast('กำลังเตรียมระบบ กรุณารอสักครู่...', 'warn');
+        return;
+      }
+      const roomId = document.getElementById('joinRoomInput').value.trim().toUpperCase();
+      if (!roomId) {
+        showToast('กรุณาใส่รหัสห้องที่ต้องการเข้าร่วม', 'warn');
+        return;
+      }
+
+      const nameInput = document.getElementById('playerNameInput').value.trim();
+      const playerName = nameInput || `Player_${currentUser.uid.slice(-4)}`;
+      const btn = document.getElementById('joinRoomBtn');
+      btn.disabled = true;
+
+      try {
+        const data = await fetchRoomData(roomId);
+        if (!data) {
+          showToast(`ไม่พบห้องรหัส "${roomId}"`, 'error');
+          btn.disabled = false;
+          return;
+        }
+
+        const existingIdx = data.players.findIndex(p => p.uid === currentUser.uid);
+
+        if (existingIdx === -1) {
+          if (data.status !== 'lobby') {
+            showToast('ห้องนี้กำลังเล่นอยู่ ไม่สามารถเข้ากลางเกมได้', 'error');
+            btn.disabled = false;
+            return;
+          }
+          if (data.players.length >= 8) {
+            showToast('ห้องเต็มแล้ว (สูงสุด 8 คน)', 'error');
+            btn.disabled = false;
+            return;
+          }
+
+          const updatedPlayers = [
+            ...data.players,
+            {
+              uid: currentUser.uid,
+              name: playerName,
+              avatar: AVATARS[selectedAvatarIdx],
+              isBot: false,
+              ready: false,
+              title: 'citizen',
+              passed: false,
+              finishedOrder: null,
+              handJson: '[]',
+              cardCount: 0,
+              emote: null,
+              emoteTime: 0
+            }
+          ];
+
+          await updateRoomData(roomId, {
+            players: updatedPlayers,
+            deckCount: updatedPlayers.length >= 5 ? 2 : 1,
+            updatedAt: Date.now()
+          });
+        }
+
+        subscribeToRoom(roomId);
+      } catch (err) {
+        console.error(err);
+        showToast('เข้าห้องไม่สำเร็จ: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    function subscribeToRoom(roomId) {
+      if (roomUnsubscribe) roomUnsubscribe();
+      currentRoomId = roomId;
+      lastSeenChatCount = 0;
+
+      document.getElementById('headerRoomBadge').classList.remove('hidden');
+      document.getElementById('headerRoomBadge').classList.add('flex');
+      document.getElementById('headerRoomCode').textContent = roomId;
+      document.getElementById('headerShareLinkBtn').classList.remove('hidden');
+      document.getElementById('headerShareLinkBtn').classList.add('flex');
+      document.getElementById('headerChatBtn').classList.remove('hidden');
+      document.getElementById('headerChatBtn').classList.add('flex');
+      document.getElementById('leaveRoomBtn').classList.remove('hidden');
+
+      startTurnCountdownLoop();
+
+      if (isLocalStandaloneMode) {
+        ensureBroadcastChannel();
+        roomState = readLocalRoom(roomId);
+        roomUnsubscribe = null;
+        onRoomStateUpdated();
+        return;
+      }
+
+      const roomRef = getRoomDocRef(roomId);
+      roomUnsubscribe = onSnapshot(
+        roomRef,
+        (docSnap) => {
+          if (!docSnap.exists()) {
+            showToast('ห้องถูกปิดแล้ว', 'warn');
+            leaveRoom();
+            return;
+          }
+          roomState = docSnap.data();
+          onRoomStateUpdated();
+        },
+        (error) => {
+          console.error('Room snapshot error:', error);
+          showToast('การเชื่อมต่อห้องขัดข้อง', 'error');
+        }
+      );
+    }
+
+    window.leaveRoom = function () {
+      if (roomUnsubscribe) {
+        roomUnsubscribe();
+        roomUnsubscribe = null;
+      }
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      if (turnCountdownInterval) {
+        clearInterval(turnCountdownInterval);
+        turnCountdownInterval = null;
+      }
+      scheduledBotTurnKey = null;
+      autoPassTriggeredForTurnKey = null;
+      currentRoomId = null;
+      roomState = null;
+      selectedCardIds.clear();
+      isChatOpen = false;
+      lastSeenChatCount = 0;
+
+      document.getElementById('headerRoomBadge').classList.add('hidden');
+      document.getElementById('headerRoomBadge').classList.remove('flex');
+      document.getElementById('headerShareLinkBtn').classList.add('hidden');
+      document.getElementById('headerShareLinkBtn').classList.remove('flex');
+      document.getElementById('headerChatBtn').classList.add('hidden');
+      document.getElementById('headerChatBtn').classList.remove('flex');
+      document.getElementById('deckAuditBtn').classList.add('hidden');
+      document.getElementById('deckAuditBtn').classList.remove('flex');
+      document.getElementById('leaveRoomBtn').classList.add('hidden');
+      document.getElementById('roundEndModal').classList.add('hidden');
+      document.getElementById('auditModal').classList.add('hidden');
+      document.getElementById('roomChatDrawer').classList.add('hidden');
+
+      showSection('landingView');
+    };
+
+    // ==================== 4. LOBBY ACTIONS ====================
+    const BOT_NAMES = ['บอทสมชาย', 'บอทเจ๊ไฝ', 'บอทสายฟ้า', 'บอทเสือดำ', 'บอทคุณหญิง', 'บอทจอมโจร', 'บอทเซียนไพ่'];
+
+    window.addBotPlayer = async function () {
+      if (!roomState || roomState.hostId !== currentUser.uid) return;
+      if (roomState.players.length >= 8) {
+        showToast('ครบ 8 คนแล้ว!', 'warn');
+        return;
+      }
+
+      const usedNames = new Set(roomState.players.map(p => p.name));
+      const botName = BOT_NAMES.find(n => !usedNames.has(n)) || `AI_Bot_${roomState.players.length + 1}`;
+      const botUid = `bot_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+
+      const updatedPlayers = [
+        ...roomState.players,
+        {
+          uid: botUid,
+          name: botName,
+          avatar: '🤖',
+          isBot: true,
+          ready: true,
+          title: 'citizen',
+          passed: false,
+          finishedOrder: null,
+          handJson: '[]',
+          cardCount: 0,
+          emote: null,
+          emoteTime: 0
+        }
+      ];
+
+      await updateRoomData(currentRoomId, {
+        players: updatedPlayers,
+        deckCount: updatedPlayers.length >= 5 ? 2 : 1,
+        updatedAt: Date.now()
+      });
+    };
+
+    window.fillWithBots = async function () {
+      if (!roomState || roomState.hostId !== currentUser.uid) return;
+      if (roomState.players.length >= 8) return;
+
+      const updatedPlayers = [...roomState.players];
+      const usedNames = new Set(updatedPlayers.map(p => p.name));
+
+      while (updatedPlayers.length < 8) {
+        const botName = BOT_NAMES.find(n => !usedNames.has(n)) || `AI_Bot_${updatedPlayers.length + 1}`;
+        usedNames.add(botName);
+        updatedPlayers.push({
+          uid: `bot_${Date.now()}_${updatedPlayers.length}_${Math.floor(Math.random() * 999)}`,
+          name: botName,
+          avatar: '🤖',
+          isBot: true,
+          ready: true,
+          title: 'citizen',
+          passed: false,
+          finishedOrder: null,
+          handJson: '[]',
+          cardCount: 0,
+          emote: null,
+          emoteTime: 0
+        });
+      }
+
+      await updateRoomData(currentRoomId, {
+        players: updatedPlayers,
+        deckCount: 2,
+        updatedAt: Date.now()
+      });
+    };
+
+    window.removePlayerFromLobby = async function (targetUid) {
+      if (!roomState || roomState.hostId !== currentUser.uid) return;
+      if (targetUid === currentUser.uid) return;
+
+      const updatedPlayers = roomState.players.filter(p => p.uid !== targetUid);
+      await updateRoomData(currentRoomId, {
+        players: updatedPlayers,
+        deckCount: updatedPlayers.length >= 5 ? 2 : 1,
+        updatedAt: Date.now()
+      });
+    };
+
+    window.togglePlayerReady = async function () {
+      if (!roomState || !currentUser) return;
+      const updatedPlayers = roomState.players.map(p =>
+        p.uid === currentUser.uid ? { ...p, ready: !p.ready } : p
+      );
+      await updateRoomData(currentRoomId, {
+        players: updatedPlayers,
+        updatedAt: Date.now()
+      });
+    };
+
+    // ==================== 5. DEALING, CARD EXCHANGE & ROUND START ====================
+    window.hostStartGame = async function () {
+      if (!roomState || roomState.hostId !== currentUser.uid) return;
+      if (roomState.players.length < 2) {
+        showToast('ต้องมีผู้เล่นอย่างน้อย 2 คน (กด "+ เพิ่มบอท" ได้)', 'warn');
+        return;
+      }
+      const unready = roomState.players.filter(p => !p.ready && p.uid !== roomState.hostId);
+      if (unready.length > 0) {
+        showToast('ยังมีผู้เล่นที่ยังไม่กด Ready', 'warn');
+        return;
+      }
+
+      await dealAndStartRound(1, roomState.players);
+    };
+
+    window.hostStartNextRound = async function () {
+      if (!roomState || roomState.hostId !== currentUser.uid) return;
+      const nextRound = (roomState.round || 1) + 1;
+      await dealAndStartRound(nextRound, roomState.players);
+    };
+
+    async function dealAndStartRound(roundNum, existingPlayers) {
+      const numPlayers = existingPlayers.length;
+      const deckCount = numPlayers >= 5 ? 2 : 1;
+      const deck = createDecks(deckCount);
+
+      // Deal cards evenly using disjoint index assignment
+      const hands = Array.from({ length: numPlayers }, () => []);
+      for (let i = 0; i < deck.length; i++) {
+        hands[i % numPlayers].push(deck[i]);
+      }
+
+      // Sort each player's hand
+      hands.forEach((h, i) => {
+        hands[i] = sortCardsArray(h, 'rank');
+      });
+
+      let exchangeNote = '';
+
+      // Round 2+: Authentic Thai Slave Card Exchange (แลกไพ่)
+      if (roundNum > 1) {
+        const kingIdx = existingPlayers.findIndex(p => p.title === 'king');
+        const slaveIdx = existingPlayers.findIndex(p => p.title === 'slave');
+        const queenIdx = existingPlayers.findIndex(p => p.title === 'queen');
+        const viceSlaveIdx = existingPlayers.findIndex(p => p.title === 'vice_slave');
+
+        const notes = [];
+
+        // Slave gives 2 highest cards to King; King gives 2 lowest cards to Slave
+        if (kingIdx !== -1 && slaveIdx !== -1 && hands[slaveIdx].length >= 2 && hands[kingIdx].length >= 2) {
+          const slaveBest2 = hands[slaveIdx].splice(-2, 2);
+          const kingWorst2 = hands[kingIdx].splice(0, 2);
+          hands[kingIdx] = sortCardsArray([...hands[kingIdx], ...slaveBest2], 'rank');
+          hands[slaveIdx] = sortCardsArray([...hands[slaveIdx], ...kingWorst2], 'rank');
+
+          const bestStr = slaveBest2.map(c => `${c.label}${c.suitSymbol}`).join(', ');
+          notes.push(`${existingPlayers[slaveIdx].name} (สลาฟ) ส่ง [${bestStr}] ให้ ${existingPlayers[kingIdx].name} (คิง)`);
+        }
+
+        // Vice-Slave gives 1 highest card to Queen; Queen gives 1 lowest card to Vice-Slave
+        if (numPlayers >= 4 && queenIdx !== -1 && viceSlaveIdx !== -1 && hands[viceSlaveIdx].length >= 1 && hands[queenIdx].length >= 1) {
+          const viceBest1 = hands[viceSlaveIdx].splice(-1, 1);
+          const queenWorst1 = hands[queenIdx].splice(0, 1);
+          hands[queenIdx] = sortCardsArray([...hands[queenIdx], ...viceBest1], 'rank');
+          hands[viceSlaveIdx] = sortCardsArray([...hands[viceSlaveIdx], ...queenWorst1], 'rank');
+
+          const bestStr = viceBest1.map(c => `${c.label}${c.suitSymbol}`).join(', ');
+          notes.push(`${existingPlayers[viceSlaveIdx].name} (รองสลาฟ) ส่ง [${bestStr}] ให้ ${existingPlayers[queenIdx].name} (ควีน)`);
+        }
+
+        exchangeNote = notes.join(' • ');
+      }
+
+      // Runtime Deck Integrity Assertion across all dealt hands
+      const allDealtCards = hands.flat();
+      const auditResult = auditCardCollection(allDealtCards, deckCount);
+      if (!auditResult.valid || allDealtCards.length !== 52 * deckCount) {
+        console.error('Deck Integrity Failure:', auditResult);
+        showToast('เกิดข้อผิดพลาดในการแจกไพ่ กำลังสับไพ่ใหม่...', 'error');
+        return;
+      }
+
+      // Determine who starts:
+      // Round 1: Holder of 3 of Clubs (3♣)
+      // Round 2+: The Slave starts (or index 0 if not found)
+      let starterIndex = 0;
+      let mustInclude3Club = false;
+
+      if (roundNum === 1) {
+        const holderIdx = hands.findIndex(h => h.some(c => c.rank === 0 && c.suit === 0));
+        starterIndex = holderIdx !== -1 ? holderIdx : 0;
+        mustInclude3Club = true;
+      } else {
+        const slaveIdx = existingPlayers.findIndex(p => p.title === 'slave');
+        starterIndex = slaveIdx !== -1 ? slaveIdx : 0;
+        mustInclude3Club = false;
+      }
+
+      const preparedPlayers = existingPlayers.map((p, idx) => ({
+        ...p,
+        passed: false,
+        finishedOrder: null,
+        handJson: JSON.stringify(hands[idx]),
+        cardCount: hands[idx].length
+      }));
+
+      selectedCardIds.clear();
+
+      await updateRoomData(currentRoomId, {
+        status: 'playing',
+        round: roundNum,
+        deckCount,
+        players: preparedPlayers,
+        turnIndex: starterIndex,
+        turnStartedAt: Date.now(),
+        mustInclude3Club,
+        currentPile: null,
+        pileStack: [],
+        playedCardsHistory: [],
+        lastExchangeNote: exchangeNote,
+        updatedAt: Date.now()
+      });
+    }
+
+    // ==================== 6. GAMEPLAY ACTIONS (PLAY / PASS) ====================
+    window.handlePlayerPlay = async function () {
+      if (!roomState || roomState.status !== 'playing' || isProcessingMove) return;
+      const myIdx = roomState.players.findIndex(p => p.uid === currentUser.uid);
+      if (myIdx !== roomState.turnIndex) return;
+
+      const me = roomState.players[myIdx];
+      const myHand = JSON.parse(me.handJson || '[]');
+      const selectedCards = myHand.filter(c => selectedCardIds.has(c.id));
+
+      const check = canBeatPile(selectedCards, roomState.currentPile, roomState.mustInclude3Club);
+      if (!check.ok) {
+        showToast(check.reason, 'error');
+        return;
+      }
+
+      isProcessingMove = true;
+      try {
+        await executePlayMove(myIdx, selectedCards, check.combo);
+        selectedCardIds.clear();
+      } finally {
+        isProcessingMove = false;
+      }
+    };
+
+    window.handlePlayerPass = async function () {
+      if (!roomState || roomState.status !== 'playing' || isProcessingMove) return;
+      const myIdx = roomState.players.findIndex(p => p.uid === currentUser.uid);
+      if (myIdx !== roomState.turnIndex) return;
+
+      // Cannot pass when leading an empty table
+      if (!roomState.currentPile || !roomState.currentPile.cards || roomState.currentPile.cards.length === 0) {
+        showToast('คุณเป็นคนเปิดกอง ห้ามผ่าน! กรุณาลงไพ่', 'warn');
+        return;
+      }
+
+      isProcessingMove = true;
+      try {
+        await executePassMove(myIdx);
+        selectedCardIds.clear();
+      } finally {
+        isProcessingMove = false;
+      }
+    };
+
+    async function executePlayMove(playerIdx, playedCards, combo) {
+      const players = roomState.players.map(p => ({ ...p }));
+      const player = players[playerIdx];
+      const currentHand = JSON.parse(player.handJson || '[]');
+      const playedIds = new Set(playedCards.map(c => c.id));
+      const remainingHand = currentHand.filter(c => !playedIds.has(c.id));
+
+      // Guard against stale double-execution if cards were already removed from hand
+      if (remainingHand.length !== currentHand.length - playedCards.length) {
+        return;
+      }
+
+      player.handJson = JSON.stringify(remainingHand);
+      player.cardCount = remainingHand.length;
+      player.passed = false;
+
+      // Check if player just emptied their hand!
+      if (remainingHand.length === 0 && player.finishedOrder === null) {
+        const finishedCount = players.filter(p => p.finishedOrder !== null).length;
+        player.finishedOrder = finishedCount + 1;
+      }
+
+      const newPile = {
+        playerUid: player.uid,
+        playerName: player.name,
+        type: combo.type,
+        rank: combo.rank,
+        maxSuit: combo.maxSuit,
+        cards: playedCards
+      };
+
+      const prevStack = Array.isArray(roomState.pileStack) ? roomState.pileStack : [];
+      const updatedPileStack = [...prevStack.slice(-4), newPile];
+
+      const prevHistory = Array.isArray(roomState.playedCardsHistory) ? roomState.playedCardsHistory : [];
+      const updatedHistory = [
+        ...prevHistory,
+        {
+          playerName: player.name,
+          type: combo.type,
+          cards: playedCards,
+          timestamp: Date.now()
+        }
+      ];
+
+      // Check if round is over (only 1 or 0 players still have cards)
+      const activePlayersWithCards = players.filter(p => p.finishedOrder === null);
+      if (activePlayersWithCards.length <= 1) {
+        if (activePlayersWithCards.length === 1) {
+          activePlayersWithCards[0].finishedOrder = players.length;
+        }
+        const titledPlayers = assignRoundTitles(players);
+        await updateRoomData(currentRoomId, {
+          status: 'round_end',
+          players: titledPlayers,
+          currentPile: newPile,
+          pileStack: updatedPileStack,
+          playedCardsHistory: updatedHistory,
+          mustInclude3Club: false,
+          updatedAt: Date.now()
+        });
+        return;
+      }
+
+      // Advance turn to next active (non-finished, non-passed) player
+      let nextTurnIdx = findNextTurnIndex(players, playerIdx, newPile.playerUid);
+
+      // If everyone else passed or finished and no one else can beat this play
+      let finalPile = newPile;
+      let finalPileStack = updatedPileStack;
+      let finalPlayers = players;
+      if (nextTurnIdx === playerIdx || (player.finishedOrder !== null && countEligibleToBeat(players, player.uid) === 0)) {
+        // Clear table pile for a fresh lead!
+        finalPile = null;
+        finalPileStack = [];
+        finalPlayers = players.map(p => ({ ...p, passed: false }));
+
+        // If the trick winner already finished (emptied hand), pass lead to the OPPOSITE seat!
+        if (player.finishedOrder !== null) {
+          nextTurnIdx = findOppositeActivePlayer(finalPlayers, playerIdx);
+        }
+      }
+
+      await updateRoomData(currentRoomId, {
+        players: finalPlayers,
+        turnIndex: nextTurnIdx,
+        turnStartedAt: Date.now(),
+        currentPile: finalPile,
+        pileStack: finalPileStack,
+        playedCardsHistory: updatedHistory,
+        mustInclude3Club: false,
+        updatedAt: Date.now()
+      });
+    }
+
+    async function executePassMove(playerIdx) {
+      const players = roomState.players.map(p => ({ ...p }));
+      players[playerIdx].passed = true;
+
+      const pileOwnerUid = roomState.currentPile?.playerUid;
+      const pileOwnerIdx = players.findIndex(p => p.uid === pileOwnerUid);
+
+      // Check how many players (excluding pile owner) can still play
+      const eligibleOthers = players.filter(
+        p => p.finishedOrder === null && !p.passed && p.uid !== pileOwnerUid
+      );
+
+      if (eligibleOthers.length === 0) {
+        // Everyone passed! Pile owner wins the trick and clears the table.
+        const resetPlayers = players.map(p => ({ ...p, passed: false }));
+        let nextLeadIdx = pileOwnerIdx;
+
+        // If pile owner already finished (emptied hand), pass lead to the OPPOSITE seat!
+        if (nextLeadIdx === -1) {
+          nextLeadIdx = findOppositeActivePlayer(resetPlayers, playerIdx);
+        } else if (resetPlayers[nextLeadIdx].finishedOrder !== null) {
+          nextLeadIdx = findOppositeActivePlayer(resetPlayers, nextLeadIdx);
+        }
+
+        await updateRoomData(currentRoomId, {
+          players: resetPlayers,
+          turnIndex: nextLeadIdx,
+          turnStartedAt: Date.now(),
+          currentPile: null,
+          pileStack: [],
+          updatedAt: Date.now()
+        });
+        return;
+      }
+
+      // Otherwise move to next eligible player
+      const nextIdx = findNextTurnIndex(players, playerIdx, pileOwnerUid);
+      await updateRoomData(currentRoomId, {
+        players,
+        turnIndex: nextIdx,
+        turnStartedAt: Date.now(),
+        updatedAt: Date.now()
+      });
+    }
+
+    function countEligibleToBeat(players, ownerUid) {
+      return players.filter(p => p.finishedOrder === null && !p.passed && p.uid !== ownerUid).length;
+    }
+
+    /**
+     * Finds the active (non-finished) player sitting opposite to `winnerIdx` across the table.
+     * If the exact opposite player already finished, searches outward to the nearest active player to the opposite side.
+     */
+    function findOppositeActivePlayer(players, winnerIdx) {
+      const n = players.length;
+      if (n === 0) return 0;
+
+      const half = Math.floor(n / 2);
+      const candidateOffsets = [half];
+
+      for (let d = 1; d < n; d++) {
+        const right = (half + d) % n;
+        const left = (half - d + n) % n;
+        if (!candidateOffsets.includes(right)) candidateOffsets.push(right);
+        if (!candidateOffsets.includes(left)) candidateOffsets.push(left);
+      }
+
+      for (const offset of candidateOffsets) {
+        const idx = (winnerIdx + offset) % n;
+        if (players[idx] && players[idx].finishedOrder === null) {
+          return idx;
+        }
+      }
+      return findNextUnfinishedPlayer(players, winnerIdx);
+    }
+
+    function findNextUnfinishedPlayer(players, fromIdx) {
+      const n = players.length;
+      for (let step = 1; step <= n; step++) {
+        const idx = (fromIdx + step) % n;
+        if (players[idx].finishedOrder === null) return idx;
+      }
+      return 0;
+    }
+
+    function findNextTurnIndex(players, fromIdx, pileOwnerUid) {
+      const n = players.length;
+      for (let step = 1; step <= n; step++) {
+        const idx = (fromIdx + step) % n;
+        const p = players[idx];
+        if (p.finishedOrder === null && !p.passed) {
+          return idx;
+        }
+      }
+      // Fallback: if pile owner is still unfinished, return pile owner
+      const ownerIdx = players.findIndex(p => p.uid === pileOwnerUid && p.finishedOrder === null);
+      if (ownerIdx !== -1) return ownerIdx;
+      return findNextUnfinishedPlayer(players, fromIdx);
+    }
+
+    function assignRoundTitles(players) {
+      const total = players.length;
+      return players.map(p => {
+        const order = p.finishedOrder || total;
+        let title = 'citizen';
+        if (order === 1) {
+          title = 'king';
+        } else if (order === total) {
+          title = 'slave';
+        } else if (total >= 4 && order === 2) {
+          title = 'queen';
+        } else if (total >= 4 && order === total - 1) {
+          title = 'vice_slave';
+        }
+        return { ...p, title };
+      });
+    }
+
+    function chooseBotMove(hand, currentPile, mustInclude3Club) {
+      if (!hand || hand.length === 0) return null;
+
+      // Group cards by rank
+      const groups = new Map();
+      for (const card of hand) {
+        if (!groups.has(card.rank)) groups.set(card.rank, []);
+        groups.get(card.rank).push(card);
+      }
+
+      const candidateCombos = [];
+      for (const [, cardsOfRank] of groups.entries()) {
+        // Singles
+        for (const c of cardsOfRank) {
+          candidateCombos.push([c]);
+        }
+        // Pairs
+        if (cardsOfRank.length >= 2) {
+          candidateCombos.push(cardsOfRank.slice(0, 2));
+        }
+        // Triples (ตอง)
+        if (cardsOfRank.length >= 3) {
+          candidateCombos.push(cardsOfRank.slice(0, 3));
+        }
+        // Quads (โฟร์การ์ด)
+        if (cardsOfRank.length >= 4) {
+          candidateCombos.push(cardsOfRank.slice(0, 4));
+        }
+      }
+
+      // Filter valid moves that beat the current pile
+      const legalMoves = candidateCombos.filter(
+        combo => canBeatPile(combo, currentPile, mustInclude3Club).ok
+      );
+
+      if (legalMoves.length === 0) return null;
+
+      // Prefer playing lowest-rank legal combo, preferring larger combos when leading
+      const isLeading = !currentPile || !currentPile.cards || currentPile.cards.length === 0;
+      legalMoves.sort((a, b) => {
+        if (isLeading && a.length !== b.length) {
+          // When leading, prefer pairs/triples over singles if rank is low
+          return b.length - a.length;
+        }
+        if (a[0].rank !== b[0].rank) return a[0].rank - b[0].rank;
+        return a.length - b.length;
+      });
+
+      return legalMoves[0];
+    }
+
+    // ==================== 7. AI BOT ENGINE (10-15s THINKING) & 60s TURN TIMER ====================
+    function scheduleBotTurnIfNeeded() {
+      if (!roomState || roomState.status !== 'playing') {
+        if (botTimer) {
+          clearTimeout(botTimer);
+          botTimer = null;
+        }
+        scheduledBotTurnKey = null;
+        return;
+      }
+
+      // Only the Host executes Bot moves to prevent duplicate writes
+      if (roomState.hostId !== currentUser?.uid) return;
+
+      const activePlayer = roomState.players[roomState.turnIndex];
+      if (!activePlayer || !activePlayer.isBot || activePlayer.finishedOrder !== null) {
+        if (botTimer) {
+          clearTimeout(botTimer);
+          botTimer = null;
+        }
+        scheduledBotTurnKey = null;
+        return;
+      }
+
+      const currentTurnKey = `${roomState.round}_${roomState.turnIndex}_${roomState.turnStartedAt || roomState.updatedAt}`;
+      // Do not reschedule if a timer is already counting down for this exact turn
+      if (scheduledBotTurnKey === currentTurnKey && botTimer) {
+        return;
+      }
+
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+
+      scheduledBotTurnKey = currentTurnKey;
+      // Randomized 10 to 15 seconds thinking time
+      const thinkDelayMs = Math.floor(
+        BOT_THINK_MIN_MS + Math.random() * (BOT_THINK_MAX_MS - BOT_THINK_MIN_MS + 1)
+      );
+
+      botTimer = setTimeout(async () => {
+        botTimer = null;
+        if (isBotExecuting) return;
+        isBotExecuting = true;
+        try {
+          if (!roomState || roomState.status !== 'playing') return;
+          const latestKey = `${roomState.round}_${roomState.turnIndex}_${roomState.turnStartedAt || roomState.updatedAt}`;
+          if (latestKey !== currentTurnKey) return;
+
+          const botIdx = roomState.turnIndex;
+          const bot = roomState.players[botIdx];
+          if (!bot || !bot.isBot) return;
+
+          const hand = sortCardsArray(JSON.parse(bot.handJson || '[]'), 'rank');
+          const move = chooseBotMove(hand, roomState.currentPile, roomState.mustInclude3Club);
+
+          if (move) {
+            const combo = evaluateCombo(move);
+            await executePlayMove(botIdx, move, combo);
+          } else {
+            await executePassMove(botIdx);
+          }
+        } catch (err) {
+          console.error('Bot move error:', err);
+        } finally {
+          isBotExecuting = false;
+          scheduledBotTurnKey = null;
+        }
+      }, thinkDelayMs);
+    }
+
+    function startTurnCountdownLoop() {
+      if (turnCountdownInterval) clearInterval(turnCountdownInterval);
+      turnCountdownInterval = setInterval(() => {
+        updateTurnTimerUI();
+      }, 250);
+    }
+
+    function updateTurnTimerUI() {
+      const timerBadge = document.getElementById('turnTimerBadge');
+      if (!timerBadge || !roomState || roomState.status !== 'playing') {
+        if (timerBadge) timerBadge.classList.add('hidden');
+        return;
+      }
+
+      timerBadge.classList.remove('hidden');
+      const turnStartedAt = roomState.turnStartedAt || roomState.updatedAt || Date.now();
+      const elapsedSec = Math.floor((Date.now() - turnStartedAt) / 1000);
+      const remainingSec = Math.max(0, TURN_LIMIT_SECONDS - elapsedSec);
+
+      timerBadge.textContent = `⏱️ ${remainingSec}s`;
+
+      if (remainingSec <= 10) {
+        timerBadge.className =
+          'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-950 border border-rose-400 font-mono font-extrabold text-xs text-rose-300 animate-pulse';
+      } else if (remainingSec <= 20) {
+        timerBadge.className =
+          'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-950 border border-amber-400/70 font-mono font-extrabold text-xs text-amber-300';
+      } else {
+        timerBadge.className =
+          'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/50 font-mono font-extrabold text-xs text-emerald-300';
+      }
+
+      // Enforce 60-second auto-pass on timeout
+      const turnKey = `${roomState.round}_${roomState.turnIndex}_${turnStartedAt}`;
+      const activePlayer = roomState.players[roomState.turnIndex];
+      if (!activePlayer || activePlayer.finishedOrder !== null) return;
+
+      const isLocalActive = activePlayer.uid === currentUser?.uid;
+      const isHostFallback = roomState.hostId === currentUser?.uid && elapsedSec >= TURN_LIMIT_SECONDS + 2;
+
+      if ((isLocalActive && elapsedSec >= TURN_LIMIT_SECONDS) || isHostFallback) {
+        if (autoPassTriggeredForTurnKey === turnKey || isProcessingMove) return;
+        autoPassTriggeredForTurnKey = turnKey;
+        handleTurnTimeoutAutoAction(roomState.turnIndex, isLocalActive);
+      }
+    }
+
+    async function handleTurnTimeoutAutoAction(playerIdx, isLocalPlayer) {
+      if (!roomState || roomState.status !== 'playing' || isProcessingMove) return;
+      isProcessingMove = true;
+      try {
+        const player = roomState.players[playerIdx];
+        if (!player || player.finishedOrder !== null) return;
+
+        const hasPile = roomState.currentPile && roomState.currentPile.cards && roomState.currentPile.cards.length > 0;
+        if (hasPile) {
+          // Standard case: auto-pass when time expires
+          if (isLocalPlayer) {
+            showToast('⏰ หมดเวลา 1 นาที! ระบบกดผ่านให้อัตโนมัติ', 'warn');
+            selectedCardIds.clear();
+          }
+          await executePassMove(playerIdx);
+        } else {
+          // Player is leading an empty table (cannot pass) -> auto-play lowest card (or 3♣ on Round 1 opening)
+          const hand = sortCardsArray(JSON.parse(player.handJson || '[]'), 'rank');
+          if (hand.length > 0) {
+            let forcedCard = hand[0];
+            if (roomState.mustInclude3Club) {
+              const c3 = hand.find(c => c.rank === 0 && c.suit === 0);
+              if (c3) forcedCard = c3;
+            }
+            const combo = evaluateCombo([forcedCard]);
+            if (isLocalPlayer) {
+              showToast(`⏰ หมดเวลา 1 นาที! ระบบลงไพ่ต่ำสุด (${forcedCard.label}${forcedCard.suitSymbol}) อัตโนมัติ`, 'warn');
+              selectedCardIds.clear();
+            }
+            await executePlayMove(playerIdx, [forcedCard], combo);
+          }
+        }
+      } catch (err) {
+        console.error('Timeout auto-action error:', err);
+      } finally {
+        isProcessingMove = false;
+      }
+    }
+    // ==================== 8. EMOTES, ROOM TEXT CHAT & UI RENDERING ====================
+    window.sendEmote = async function (emoteText) {
+      if (!roomState || !currentUser) return;
+      const updatedPlayers = roomState.players.map(p =>
+        p.uid === currentUser.uid ? { ...p, emote: emoteText, emoteTime: Date.now() } : p
+      );
+      await updateRoomData(currentRoomId, {
+        players: updatedPlayers
+      });
+    };
+
+    window.toggleChatDrawer = function (forceState) {
+      const drawer = document.getElementById('roomChatDrawer');
+      isChatOpen = typeof forceState === 'boolean' ? forceState : !isChatOpen;
+      if (isChatOpen) {
+        drawer.classList.remove('hidden');
+        const messages = Array.isArray(roomState?.chatMessages) ? roomState.chatMessages : [];
+        lastSeenChatCount = messages.length;
+        updateUnreadChatBadge(0);
+        const container = document.getElementById('chatMessagesContainer');
+        container.scrollTop = container.scrollHeight;
+        setTimeout(() => document.getElementById('chatMessageInput')?.focus(), 50);
+      } else {
+        drawer.classList.add('hidden');
+      }
+    };
+
+    window.handleSendChatMessage = async function (event) {
+      event.preventDefault();
+      if (!roomState || !currentUser || !currentRoomId) return;
+      const inputEl = document.getElementById('chatMessageInput');
+      const rawText = inputEl.value.trim();
+      if (!rawText) return;
+
+      inputEl.value = '';
+      const me = roomState.players.find(p => p.uid === currentUser.uid);
+      const prevMessages = Array.isArray(roomState.chatMessages) ? roomState.chatMessages : [];
+
+      const newMsg = {
+        id: `${currentUser.uid}_${Date.now()}`,
+        uid: currentUser.uid,
+        senderName: me?.name || 'Player',
+        avatar: me?.avatar || '😎',
+        title: me?.title || 'citizen',
+        text: rawText.slice(0, 160),
+        timestamp: Date.now()
+      };
+
+      // Keep the most recent 60 messages to keep the room document lightweight
+      const nextMessages = [...prevMessages.slice(-59), newMsg];
+      try {
+        await updateRoomData(currentRoomId, {
+          chatMessages: nextMessages
+        });
+      } catch (err) {
+        console.error('Send chat error:', err);
+        showToast('ส่งข้อความไม่สำเร็จ', 'error');
+      }
+    };
+
+    function updateUnreadChatBadge(unreadCount) {
+      const badge = document.getElementById('chatUnreadBadge');
+      if (!badge) return;
+      if (unreadCount > 0) {
+        badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderChatPanel() {
+      if (!roomState) return;
+      const messages = Array.isArray(roomState.chatMessages) ? roomState.chatMessages : [];
+
+      if (isChatOpen) {
+        lastSeenChatCount = messages.length;
+        updateUnreadChatBadge(0);
+      } else {
+        const unread = Math.max(0, messages.length - lastSeenChatCount);
+        updateUnreadChatBadge(unread);
+      }
+
+      const container = document.getElementById('chatMessagesContainer');
+      if (!container) return;
+
+      if (messages.length === 0) {
+        container.innerHTML = `<div class="text-center text-emerald-300/60 text-xs italic py-4">${I18N[currentLang].chatEmptyHint}</div>`;
+        return;
+      }
+
+      container.innerHTML = messages
+        .map((m) => {
+          const isMe = m.uid === currentUser?.uid;
+          const timeStr = new Date(m.timestamp || Date.now()).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+          const titleIcon =
+            m.title === 'king'
+              ? '👑'
+              : m.title === 'queen'
+              ? '👸'
+              : m.title === 'slave'
+              ? '💀'
+              : m.title === 'vice_slave'
+              ? '⛓️'
+              : '';
+
+          return `
+            <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+              <div class="flex items-center gap-1 text-[10px] text-emerald-300/80 mb-0.5 px-1">
+                <span>${m.avatar || '😎'}</span>
+                <span class="font-bold ${isMe ? 'text-yellow-300' : 'text-emerald-200'}">${escapeHtml(m.senderName)}</span>
+                ${titleIcon ? `<span>${titleIcon}</span>` : ''}
+                <span class="opacity-60">• ${timeStr}</span>
+              </div>
+              <div class="max-w-[85%] px-3 py-1.5 rounded-2xl break-words shadow ${
+                isMe
+                  ? 'bg-yellow-400 text-emerald-950 font-medium rounded-tr-sm'
+                  : 'bg-emerald-900/95 border border-emerald-700/70 text-white rounded-tl-sm'
+              }">
+                ${escapeHtml(m.text)}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function showSection(sectionId) {
+      ['landingView', 'lobbyView', 'gameView'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          if (id === sectionId) el.classList.remove('hidden');
+          else el.classList.add('hidden');
+        }
+      });
+    }
+
+    function renderApp() {
+      if (!roomState || !currentUser) return;
+
+      const auditBtn = document.getElementById('deckAuditBtn');
+      const roundEndModal = document.getElementById('roundEndModal');
+
+      if (roomState.status === 'lobby') {
+        showSection('lobbyView');
+        roundEndModal.classList.add('hidden');
+        auditBtn.classList.add('hidden');
+        auditBtn.classList.remove('flex');
+        renderLobby();
+      } else if (roomState.status === 'playing') {
+        showSection('gameView');
+        roundEndModal.classList.add('hidden');
+        auditBtn.classList.remove('hidden');
+        auditBtn.classList.add('flex');
+        renderGameTable();
+      } else if (roomState.status === 'round_end') {
+        showSection('gameView');
+        auditBtn.classList.remove('hidden');
+        auditBtn.classList.add('flex');
+        renderGameTable();
+        renderRoundEndModal();
+      }
+    }
+
+    function renderLobby() {
+      const players = roomState.players || [];
+      const isHost = roomState.hostId === currentUser.uid;
+      const deckCount = players.length >= 5 ? 2 : 1;
+
+      document.getElementById('lobbyRoomCodeDisplay').textContent = roomState.roomId;
+      document.getElementById('lobbyPlayerCount').textContent = players.length;
+      document.getElementById('lobbyDeckInfo').textContent =
+        deckCount === 2 ? '2 สำรับ (104 ใบ)' : '1 สำรับ (52 ใบ)';
+
+      const hostControls = document.getElementById('hostLobbyControls');
+      const startBtn = document.getElementById('startGameBtn');
+      const waitingMsg = document.getElementById('waitingHostMsg');
+
+      if (isHost) {
+        hostControls.classList.remove('hidden');
+        hostControls.classList.add('flex');
+        startBtn.classList.remove('hidden');
+        waitingMsg.classList.add('hidden');
+      } else {
+        hostControls.classList.add('hidden');
+        hostControls.classList.remove('flex');
+        startBtn.classList.add('hidden');
+        waitingMsg.classList.remove('hidden');
+      }
+
+      // Ready button state
+      const me = players.find(p => p.uid === currentUser.uid);
+      const readyBtn = document.getElementById('toggleReadyBtn');
+      if (isHost) {
+        readyBtn.classList.add('hidden');
+      } else {
+        readyBtn.classList.remove('hidden');
+        readyBtn.textContent = me?.ready ? '✅ พร้อมแล้ว (Ready)' : '⬜ กดเพื่อพร้อม (Not Ready)';
+        readyBtn.className = me?.ready
+          ? 'w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition shadow-md'
+          : 'w-full sm:w-auto px-6 py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition shadow-md';
+      }
+
+      // Render 8 Seats
+      const grid = document.getElementById('lobbySeatsGrid');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < 8; i++) {
+        const p = players[i];
+        if (p) {
+          const isSeatHost = p.uid === roomState.hostId;
+          const canKick = isHost && p.uid !== currentUser.uid;
+          grid.innerHTML += `
+            <div class="relative p-3.5 rounded-2xl bg-emerald-900/75 border ${p.ready || isSeatHost ? 'border-yellow-400/60' : 'border-emerald-600/40'} flex flex-col items-center text-center shadow-md">
+              ${canKick ? `<button onclick="removePlayerFromLobby('${p.uid}')" class="absolute top-2 right-2 w-6 h-6 rounded-full bg-rose-800/90 hover:bg-rose-600 text-xs text-white font-bold" title="Remove">✕</button>` : ''}
+              <div class="text-3xl mb-1">${p.avatar}</div>
+              <div class="font-bold text-sm text-white truncate w-full">${escapeHtml(p.name)}</div>
+              <div class="mt-1 flex items-center gap-1">
+                ${isSeatHost ? '<span class="px-2 py-0.5 rounded-full bg-yellow-400/20 text-yellow-300 text-[10px] font-bold border border-yellow-400/40">👑 หัวหน้าห้อง</span>' : ''}
+                ${p.isBot ? '<span class="px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 text-[10px] font-bold">AI BOT</span>' : ''}
+                ${!isSeatHost && !p.isBot ? (p.ready ? '<span class="text-[11px] text-emerald-300 font-semibold">✅ พร้อม</span>' : '<span class="text-[11px] text-amber-300">⏳ รอพร้อม</span>') : ''}
+              </div>
+            </div>
+          `;
+        } else {
+          grid.innerHTML += `
+            <div class="p-3.5 rounded-2xl bg-emerald-950/40 border border-dashed border-emerald-700/60 flex flex-col items-center justify-center text-center min-h-[112px]">
+              <div class="text-2xl opacity-30 mb-1">🪑</div>
+              <div class="text-xs text-emerald-400/50 font-medium">ที่นั่งว่าง #${i + 1}</div>
+            </div>
+          `;
+        }
+      }
+    }
+
+    function renderGameTable() {
+      const players = roomState.players || [];
+      const myIdx = players.findIndex(p => p.uid === currentUser.uid);
+      const me = players[myIdx];
+      const activePlayer = players[roomState.turnIndex];
+      const isMyTurn = roomState.status === 'playing' && myIdx === roomState.turnIndex && me.finishedOrder === null;
+
+      // Top status bar
+      document.getElementById('gameRoundNum').textContent = roomState.round || 1;
+      document.getElementById('deckCountBadge').textContent =
+        roomState.deckCount === 2 ? '2 สำรับ (104 ใบ)' : '1 สำรับ (52 ใบ)';
+      document.getElementById('turnIndicatorText').textContent = activePlayer
+        ? activePlayer.isBot
+          ? `🤖 ${activePlayer.name} กำลังคิด (10-15วิ)...`
+          : `ตาของ: ${activePlayer.name}`
+        : '';
+      updateTurnTimerUI();
+
+      // Card exchange banner (Round 2+)
+      const exchangeBanner = document.getElementById('exchangeBanner');
+      if (roomState.lastExchangeNote) {
+        exchangeBanner.classList.remove('hidden');
+        document.getElementById('exchangeBannerText').textContent = roomState.lastExchangeNote;
+      } else {
+        exchangeBanner.classList.add('hidden');
+      }
+
+      // Render Opponents (ordered clockwise starting after current user)
+      const oppContainer = document.getElementById('opponentsContainer');
+      oppContainer.innerHTML = '';
+      for (let offset = 1; offset < players.length; offset++) {
+        const idx = (myIdx + offset) % players.length;
+        const p = players[idx];
+        const isOppTurn = roomState.status === 'playing' && roomState.turnIndex === idx && p.finishedOrder === null;
+        const oppTitle = getTitleBadgeInfo(p.title);
+        const showEmote = p.emote && p.emoteTime && Date.now() - p.emoteTime < 2600;
+
+        oppContainer.innerHTML += `
+          <div class="relative p-2 sm:p-2.5 rounded-2xl bg-emerald-900/75 border ${isOppTurn ? 'active-turn-ring' : 'border-emerald-600/40'} flex flex-col items-center text-center shadow">
+            ${showEmote ? `<div class="emote-bubble -top-6 absolute z-30 px-2.5 py-0.5 rounded-full bg-yellow-400 text-emerald-950 font-extrabold text-xs shadow-lg whitespace-nowrap">${escapeHtml(p.emote)}</div>` : ''}
+            <div class="flex items-center gap-1.5 w-full justify-center">
+              <span class="text-lg sm:text-xl">${p.avatar}</span>
+              <span class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</span>
+            </div>
+            <div class="mt-1 flex items-center justify-center gap-1 flex-wrap">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${oppTitle.cls}">${oppTitle.label}</span>
+              ${p.finishedOrder !== null ? `<span class="px-1.5 py-0.5 rounded bg-yellow-400 text-emerald-950 text-[10px] font-extrabold">#${p.finishedOrder}</span>` : ''}
+              ${p.passed ? '<span class="px-1.5 py-0.5 rounded bg-rose-900 text-rose-200 text-[10px] font-bold">ผ่าน</span>' : ''}
+            </div>
+            <div class="mt-1.5 text-xs font-mono font-bold ${p.cardCount <= 2 && p.finishedOrder === null ? 'text-rose-300 animate-pulse' : 'text-emerald-200'}">
+              🃏 ${p.cardCount} ใบ
+            </div>
+          </div>
+        `;
+      }
+
+      // Render Center Table Pile (Layered Stack of Previous + Current Plays)
+      const pile = roomState.currentPile;
+      const pileStack = Array.isArray(roomState.pileStack) && roomState.pileStack.length > 0
+        ? roomState.pileStack
+        : pile
+        ? [pile]
+        : [];
+      const centerStatus = document.getElementById('centerStatusBadge');
+      const centerCardsArea = document.getElementById('centerCardsArea');
+      const lastPlayedBy = document.getElementById('lastPlayedByLabel');
+
+      if (pile && pile.cards && pile.cards.length > 0) {
+        const stackDepth = pileStack.length;
+        centerStatus.textContent = `${getComboLabel(pile.type)}${stackDepth > 1 ? ` • ซ้อน ${stackDepth} ชั้น` : ''}`;
+        lastPlayedBy.textContent = `ล่าสุดลงโดย: ${pile.playerName}`;
+
+        const visibleLayers = pileStack.slice(-4);
+        const totalLayers = visibleLayers.length;
+
+        centerCardsArea.innerHTML = `
+          <div class="relative flex items-center justify-center w-full h-[116px] sm:h-[132px]">
+            ${visibleLayers
+              .map((layer, layerIdx) => {
+                const isTopLayer = layerIdx === totalLayers - 1;
+                const depthFromTop = totalLayers - 1 - layerIdx;
+                // Deterministic slight fan angle & offset so underlying cards peek out clearly
+                const baseAngle = isTopLayer ? 0 : (layerIdx % 2 === 0 ? -1 : 1) * (6 + depthFromTop * 3);
+                const offsetX = isTopLayer ? 0 : (layerIdx % 2 === 0 ? -1 : 1) * (10 + depthFromTop * 6);
+                const offsetY = isTopLayer ? 0 : -depthFromTop * 6;
+                const zIndex = 10 + layerIdx * 5;
+
+                const cardsMarkup = (layer.cards || [])
+                  .map((c, idx) => {
+                    const fanRot = (idx - (layer.cards.length - 1) / 2) * 5;
+                    return renderCardHTML(c, false, true, fanRot, !isTopLayer);
+                  })
+                  .join('');
+
+                return `
+                  <div
+                    class="absolute flex items-center justify-center gap-1.5 sm:gap-2 transition-all duration-300 pointer-events-none"
+                    style="z-index:${zIndex}; transform: translate(${offsetX}px, ${offsetY}px) rotate(${baseAngle}deg);"
+                  >
+                    ${cardsMarkup}
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+      } else {
+        centerStatus.textContent = roomState.mustInclude3Club
+          ? '⚠️ ตาแรก: ต้องลงไพ่ที่มี 3♣ (สามดอกจิก)'
+          : '✨ กองกลางว่าง — ลงไพ่เปิดกองได้เลย';
+        lastPlayedBy.textContent = '';
+        centerCardsArea.innerHTML = `<div class="text-emerald-300/40 text-xs sm:text-sm italic">วางไพ่ตรงนี้</div>`;
+      }
+
+      // Render My Hand & Info
+      document.getElementById('myAvatarBadge').textContent = me.avatar;
+      document.getElementById('myNameDisplay').textContent = me.name;
+      const myTitleInfo = getTitleBadgeInfo(me.title);
+      const myRankBadge = document.getElementById('myRankBadge');
+      myRankBadge.textContent = myTitleInfo.label;
+      myRankBadge.className = `px-2 py-0.5 rounded-full text-[11px] font-bold border ${myTitleInfo.cls}`;
+
+      const myTurnPill = document.getElementById('myTurnPill');
+      if (isMyTurn) {
+        myTurnPill.classList.remove('hidden');
+      } else {
+        myTurnPill.classList.add('hidden');
+      }
+
+      const rawHand = JSON.parse(me.handJson || '[]');
+      const sortedHand = sortCardsArray(rawHand, sortMode);
+      const handContainer = document.getElementById('myHandContainer');
+
+      if (me.finishedOrder !== null) {
+        handContainer.innerHTML = `<div class="py-8 text-center text-yellow-300 font-bold text-base sm:text-lg">🎉 คุณลงไพ่หมดมือแล้ว! (อันดับที่ #${me.finishedOrder}) รอผู้เล่นที่เหลือ...</div>`;
+      } else if (sortedHand.length === 0) {
+        handContainer.innerHTML = `<div class="py-8 text-center text-emerald-300/70 text-sm">ไม่มีไพ่ในมือ</div>`;
+      } else {
+        handContainer.innerHTML = sortedHand
+          .map((c, i) => {
+            const isSelected = selectedCardIds.has(c.id);
+            const overlapMargin = i === 0 ? '' : '-ml-5 sm:-ml-6';
+            return `<div class="${overlapMargin}" style="z-index:${i + 1}">${renderCardHTML(c, isSelected, false, 0)}</div>`;
+          })
+          .join('');
+      }
+
+      updateActionButtonsAndHint(isMyTurn, sortedHand);
+    }
+
+    function renderCardHTML(card, isSelected, isTableCard, rotDeg = 0, isPreviousLayer = false) {
+      const suitObj = SUITS[card.suit];
+      const baseClass = isTableCard
+        ? isPreviousLayer
+          ? 'table-card-prev'
+          : 'table-card'
+        : `playing-card ${isSelected ? 'selected' : ''}`;
+      const clickAttr = isTableCard ? '' : `onclick="toggleCardSelection('${card.id}')"`;
+      const styleAttr = isTableCard ? `style="--rot:${rotDeg}deg"` : '';
+
+      return `
+        <div ${clickAttr} ${styleAttr} class="${baseClass} flex flex-col justify-between p-1.5 sm:p-2 select-none">
+          <div class="flex flex-col items-start leading-none ${suitObj.color}">
+            <span class="text-sm sm:text-base font-extrabold tracking-tighter">${card.label}</span>
+            <span class="text-xs sm:text-sm">${suitObj.symbol}</span>
+          </div>
+          <div class="self-center text-2xl sm:text-3xl ${suitObj.color} leading-none">
+            ${suitObj.symbol}
+          </div>
+          <div class="flex flex-col items-end leading-none rotate-180 ${suitObj.color}">
+            <span class="text-sm sm:text-base font-extrabold tracking-tighter">${card.label}</span>
+            <span class="text-xs sm:text-sm">${suitObj.symbol}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateActionButtonsAndHint(isMyTurn, myHand) {
+      const playBtn = document.getElementById('playCardsBtn');
+      const passBtn = document.getElementById('passTurnBtn');
+      const hintEl = document.getElementById('validationHintText');
+
+      if (!isMyTurn) {
+        playBtn.disabled = true;
+        passBtn.disabled = true;
+        const me = roomState.players.find(p => p.uid === currentUser.uid);
+        if (me?.passed) {
+          hintEl.textContent = '🏳️ คุณกดผ่าน (หมอบ) ในกองนี้แล้ว รอล้างกอง';
+          hintEl.className = 'text-[11px] sm:text-xs text-rose-300 font-medium';
+        } else {
+          hintEl.textContent = '⏳ รอผู้เล่นคนอื่นลงไพ่...';
+          hintEl.className = 'text-[11px] sm:text-xs text-emerald-300/80';
+        }
+        return;
+      }
+
+      const hasPile = roomState.currentPile && roomState.currentPile.cards && roomState.currentPile.cards.length > 0;
+      passBtn.disabled = !hasPile;
+
+      const selectedCards = myHand.filter(c => selectedCardIds.has(c.id));
+      if (selectedCards.length === 0) {
+        playBtn.disabled = true;
+        hintEl.textContent = hasPile
+          ? 'เลือกไพ่ที่ชนะกองกลางได้ หรือกด "ผ่าน (หมอบ)"'
+          : 'คุณได้เปิดกอง! เลือกไพ่เดี่ยว คู่ ตอง หรือโฟร์การ์ด';
+        hintEl.className = 'text-[11px] sm:text-xs text-yellow-200';
+        return;
+      }
+
+      const check = canBeatPile(selectedCards, roomState.currentPile, roomState.mustInclude3Club);
+      if (check.ok) {
+        playBtn.disabled = false;
+        hintEl.textContent = `✅ พร้อมลง: ${getComboLabel(check.combo.type)} (${selectedCards.map(c => c.label + c.suitSymbol).join(' ')})`;
+        hintEl.className = 'text-[11px] sm:text-xs text-emerald-300 font-bold';
+      } else {
+        playBtn.disabled = true;
+        hintEl.textContent = `⚠️ ${check.reason}`;
+        hintEl.className = 'text-[11px] sm:text-xs text-amber-300 font-semibold';
+      }
+    }
+
+    function renderRoundEndModal() {
+      const modal = document.getElementById('roundEndModal');
+      modal.classList.remove('hidden');
+
+      const sortedPlayers = [...roomState.players].sort(
+        (a, b) => (a.finishedOrder || 99) - (b.finishedOrder || 99)
+      );
+
+      const listEl = document.getElementById('roundRankingsList');
+      listEl.innerHTML = sortedPlayers
+        .map((p) => {
+          const badge = getTitleBadgeInfo(p.title);
+          return `
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-emerald-950/80 border border-emerald-700/60">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-emerald-800 text-yellow-300 font-extrabold text-xs flex items-center justify-center">#${p.finishedOrder}</span>
+                <span class="text-xl">${p.avatar}</span>
+                <span class="font-bold text-sm text-white">${escapeHtml(p.name)}</span>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold border ${badge.cls}">
+                ${badge.label}
+              </span>
+            </div>
+          `;
+        })
+        .join('');
+
+      const isHost = roomState.hostId === currentUser.uid;
+      if (isHost) {
+        document.getElementById('hostNextRoundControls').classList.remove('hidden');
+        document.getElementById('guestNextRoundWait').classList.add('hidden');
+      } else {
+        document.getElementById('hostNextRoundControls').classList.add('hidden');
+        document.getElementById('guestNextRoundWait').classList.remove('hidden');
+      }
+    }
+
+    // ==================== 9. HELPER & UI INTERACTION FUNCTIONS ====================
+    window.toggleCardSelection = function (cardId) {
+      if (selectedCardIds.has(cardId)) {
+        selectedCardIds.delete(cardId);
+      } else {
+        selectedCardIds.add(cardId);
+      }
+      if (roomState) renderGameTable();
+    };
+
+    window.clearSelection = function () {
+      selectedCardIds.clear();
+      if (roomState) renderGameTable();
+    };
+
+    window.sortMyHand = function (mode) {
+      sortMode = mode;
+      if (roomState) renderGameTable();
+    };
+
+    window.cycleAvatar = function () {
+      selectedAvatarIdx = (selectedAvatarIdx + 1) % AVATARS.length;
+      document.getElementById('avatarCycleBtn').textContent = AVATARS[selectedAvatarIdx];
+    };
+
+    window.toggleRulesModal = function (show) {
+      const modal = document.getElementById('rulesModal');
+      if (show) modal.classList.remove('hidden');
+      else modal.classList.add('hidden');
+    };
+
+    window.toggleAuditModal = function (show) {
+      const modal = document.getElementById('auditModal');
+      if (show) {
+        modal.classList.remove('hidden');
+        renderDeckAuditModal();
+      } else {
+        modal.classList.add('hidden');
+      }
+    };
+
+    function renderDeckAuditModal() {
+      if (!roomState) return;
+      const deckCount = roomState.deckCount || (roomState.players.length >= 5 ? 2 : 1);
+      const totalCardsInGame = 52 * deckCount;
+      const maxPerRank = 4 * deckCount;
+      const history = Array.isArray(roomState.playedCardsHistory) ? roomState.playedCardsHistory : [];
+
+      // Collect all played cards and all cards remaining in hands to verify exact conservation
+      const playedCards = history.flatMap(entry => entry.cards || []);
+      const remainingCardsInHands = roomState.players.flatMap(p => JSON.parse(p.handJson || '[]'));
+      const combinedAllCards = [...playedCards, ...remainingCardsInHands];
+
+      const fullAudit = auditCardCollection(combinedAllCards, deckCount);
+      const playedAudit = auditCardCollection(playedCards, deckCount);
+
+      document.getElementById('auditSummarySubtitle').textContent =
+        `ผู้เล่น ${roomState.players.length} คน • ใช้ ${deckCount} สำรับ (${totalCardsInGame} ใบ) • แต้มละสูงสุด ${maxPerRank} ใบ`;
+
+      const integrityBanner = document.getElementById('auditIntegrityBanner');
+      if (fullAudit.valid && combinedAllCards.length === totalCardsInGame) {
+        integrityBanner.className =
+          'p-3 rounded-2xl bg-emerald-900/60 border border-emerald-500/40 text-xs sm:text-sm text-emerald-100 flex items-center justify-between gap-2';
+        integrityBanner.innerHTML = `
+          <span>✅ ตรวจสอบความถูกต้อง: ไพ่ทั้งวงมีครบ <b>${combinedAllCards.length}/${totalCardsInGame} ใบ</b> (ในมือ ${remainingCardsInHands.length} + ลงแล้ว ${playedCards.length}) ไม่มีไพ่เกิน</span>
+        `;
+      } else {
+        integrityBanner.className =
+          'p-3 rounded-2xl bg-rose-900/70 border border-rose-500/60 text-xs sm:text-sm text-rose-100';
+        integrityBanner.textContent = `⚠️ แจ้งเตือนการตรวจสอบ: ${fullAudit.reason || `จำนวนไพ่รวม ${combinedAllCards.length}/${totalCardsInGame}`}`;
+      }
+
+      // Render Rank Breakdown Grid (from Ace/2 down or 3 to 2)
+      const rankGrid = document.getElementById('auditRankGrid');
+      rankGrid.innerHTML = RANKS.map((label, rIdx) => {
+        const playedCount = playedAudit.rankCounts[rIdx] || 0;
+        const isAllOut = playedCount >= maxPerRank;
+        const highlightAceOrTwo = label === 'A' || label === '2';
+        return `
+          <div class="p-2 rounded-xl border text-center ${
+            isAllOut
+              ? 'bg-slate-900/80 border-slate-700 text-slate-400'
+              : highlightAceOrTwo
+              ? 'bg-amber-950/70 border-amber-500/50 text-amber-200'
+              : 'bg-emerald-950/70 border-emerald-700/50 text-emerald-100'
+          }">
+            <div class="text-sm font-extrabold">${label}</div>
+            <div class="text-[11px] font-mono mt-0.5 ${isAllOut ? 'text-rose-400 font-bold' : 'text-yellow-300'}">
+              ${playedCount} / ${maxPerRank}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render Played History Log (newest first)
+      const historyList = document.getElementById('auditHistoryList');
+      if (history.length === 0) {
+        historyList.innerHTML = `<div class="text-emerald-300/60 italic py-2 text-center">ยังไม่มีการลงไพ่ในรอบนี้</div>`;
+      } else {
+        historyList.innerHTML = [...history]
+          .reverse()
+          .map((entry, idx) => {
+            const turnNo = history.length - idx;
+            const cardsStr = (entry.cards || [])
+              .map(c => {
+                const isRed = c.suit === 1 || c.suit === 2;
+                return `<span class="px-1.5 py-0.5 rounded bg-white font-bold ${isRed ? 'text-rose-600' : 'text-slate-900'}">${c.label}${c.suitSymbol}</span>`;
+              })
+              .join(' ');
+            return `
+              <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-emerald-950/75 border border-emerald-800/70">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-emerald-400/70 font-mono">#${turnNo}</span>
+                  <span class="font-bold text-white truncate">${escapeHtml(entry.playerName)}</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">${cardsStr}</div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    window.toggleLanguage = function () {
+      currentLang = currentLang === 'th' ? 'en' : 'th';
+      const dict = I18N[currentLang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      if (roomState) renderApp();
+    };
+
+    window.copyRoomCode = function () {
+      if (!currentRoomId) return;
+      const tempInput = document.createElement('input');
+      tempInput.value = currentRoomId;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast(`คัดลอกรหัสห้อง "${currentRoomId}" แล้ว!`, 'success');
+    };
+
+    window.copyInviteLink = function () {
+      if (!currentRoomId) return;
+      const shareUrl = buildShareableRoomUrl(currentRoomId);
+      if (!shareUrl || shareUrl.startsWith('file://')) {
+        copyRoomCode();
+        showToast('เปิดผ่านลิงก์เว็บ (http/https) จะแชร์ลิงก์เข้าห้องอัตโนมัติได้ทันที ตอนนี้คัดลอกรหัสห้องให้แล้ว', 'warn');
+        return;
+      }
+      const tempInput = document.createElement('input');
+      tempInput.value = shareUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('คัดลอกลิงก์ชวนเพื่อนเข้าห้องแล้ว! ส่งให้เพื่อนกดเข้าได้เลย', 'success');
+    };
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-900/95 border-emerald-400/70 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-400/70 text-rose-100',
+        warn: 'bg-amber-950/95 border-amber-400/70 text-amber-100',
+        info: 'bg-slate-900/95 border-yellow-400/50 text-yellow-100'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-2xl border shadow-xl text-xs sm:text-sm font-semibold text-center transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('avatarCycleBtn').textContent = AVATARS[selectedAvatarIdx];
+      await initFirebase();
+
+      const autoRoom = getAutoJoinRoomFromUrl();
+      if (autoRoom && !isLocalStandaloneMode) {
+        document.getElementById('joinRoomInput').value = autoRoom;
+        await window.handleJoinRoom();
+      }
+    });
+  </script>
+</body>
+</html>

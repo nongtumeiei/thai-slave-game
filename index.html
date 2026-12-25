@@ -46,14 +46,46 @@
     /* Playing Card Styling */
     .playing-card {
       width: 68px;
-      height: 98px;
-      background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+      height: 102px;
+      background: linear-gradient(155deg, #ffffff 0%, #f1f5f9 100%);
       border-radius: 10px;
-      box-shadow: -2px 4px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 1px #cbd5e1;
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, margin 0.18s ease;
+      box-shadow: -2px 5px 12px rgba(0, 0, 0, 0.45), inset 0 0 0 1px #cbd5e1;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, margin 0.2s ease;
       position: relative;
       cursor: pointer;
       flex-shrink: 0;
+      transform-origin: bottom center;
+    }
+
+    @media (min-width: 640px) {
+      .playing-card {
+        width: 82px;
+        height: 122px;
+        border-radius: 12px;
+      }
+    }
+
+    .playing-card:hover {
+      transform: translateY(-14px) scale(1.06);
+      box-shadow: 0 14px 24px rgba(0, 0, 0, 0.58), 0 0 0 2px rgba(245, 197, 66, 0.85);
+      z-index: 30 !important;
+    }
+
+    .playing-card.selected {
+      transform: translateY(-24px) scale(1.06);
+      box-shadow: 0 18px 28px rgba(0, 0, 0, 0.68), 0 0 0 3px #f5c542;
+      z-index: 40 !important;
+    }
+    /* Realistic Card Pips Grid */
+    .card-pips-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-items: center;
+      line-height: 1;
     }
 
     @media (min-width: 640px) {
@@ -299,6 +331,46 @@
       </div>
     </section>
 
+    <!-- ==================== VIEW 1.5: INVITE PROFILE SETUP (BEFORE JOINING LOBBY) ==================== -->
+    <section id="inviteSetupView" class="hidden w-full max-w-md glass-panel gold-border rounded-3xl p-6 sm:p-8 shadow-2xl">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold mb-3">
+          <span>🔗 คำเชิญเข้าห้อง:</span>
+          <span id="inviteRoomCodeBadge" class="font-mono text-yellow-300 tracking-widest">------</span>
+        </div>
+        <h2 class="text-2xl font-extrabold text-white mb-1">ตั้งชื่อและไอคอนก่อนเข้าห้อง</h2>
+        <p class="text-sm text-emerald-200/80">เลือกตัวละครและชื่อเล่นของคุณที่จะแสดงบนโต๊ะไพ่สลาฟ</p>
+      </div>
+
+      <!-- Avatar Picker Grid -->
+      <div class="mb-5">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-yellow-300/90 mb-2">เลือกไอคอนผู้เล่น</label>
+        <div id="inviteAvatarGrid" class="grid grid-cols-6 gap-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Nickname Input -->
+      <div class="mb-6">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-yellow-300/90 mb-1.5">ชื่อเล่นของคุณ</label>
+        <div class="flex gap-2">
+          <div id="inviteSelectedAvatarPreview" class="w-12 h-12 rounded-2xl bg-emerald-900/90 border border-yellow-500/50 text-2xl flex items-center justify-center shrink-0">
+            😎
+          </div>
+          <input id="inviteNameInput" type="text" maxlength="16" placeholder="ใส่ชื่อเล่นของคุณ..." onkeydown="if(event.key==='Enter') confirmInviteJoin()" class="w-full px-4 py-3 rounded-2xl bg-emerald-950/90 border border-emerald-600/50 focus:border-yellow-400 focus:outline-none text-white font-medium placeholder-emerald-500/60" />
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <button id="confirmInviteJoinBtn" onclick="confirmInviteJoin()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-emerald-950 font-extrabold text-base shadow-xl transition">
+          🚀 เข้าสู่ห้องรอ (Join Lobby)
+        </button>
+        <button onclick="cancelInviteJoin()" class="w-full py-2.5 rounded-2xl bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-600/40 text-xs sm:text-sm font-semibold text-emerald-200 transition">
+          กลับไปหน้าแรก
+        </button>
+      </div>
+    </section>
+
     <!-- ==================== VIEW 2: LOBBY WAITING ROOM ==================== -->
     <section id="lobbyView" class="hidden w-full max-w-3xl glass-panel gold-border rounded-3xl p-5 sm:p-8 shadow-2xl">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-emerald-700/60">
@@ -450,7 +522,7 @@
         </div>
 
         <!-- My Cards Hand Container -->
-        <div id="myHandContainer" class="hand-scroll flex items-end justify-start sm:justify-center overflow-x-auto pt-6 pb-2 px-2 min-h-[130px] sm:min-h-[152px]">
+        <div id="myHandContainer" class="hand-scroll flex items-end justify-start gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap overflow-x-auto pt-8 pb-4 pl-6 pr-6 min-h-[150px] sm:min-h-[172px]">
           <!-- Player's cards rendered here -->
         </div>
 
@@ -541,8 +613,10 @@
           <p class="font-bold text-yellow-300 mb-1">3. รูปแบบการลงไพ่ (กติกาสลาฟไทย)</p>
           <p>• <b>ไพ่เดี่ยว (1 ใบ):</b> ลงแต้มสูงกว่า หรือแต้มเท่ากันแต่ดอกใหญ่กว่า (เช่น 5♥ ชนะ 5♦)</p>
           <p>• <b>ไพ่คู่ (2 ใบแต้มเท่ากัน):</b> ลงคู่แต้มสูงกว่า หรือคู่แต้มเท่ากันที่ถือดอกใหญ่กว่า</p>
-          <p>• <b>ไพ่ตอง (3 ใบแต้มเท่ากัน):</b> <span class="text-amber-300 font-semibold">สามารถลงทับไพ่เดี่ยวได้!</span> หรือทับตองที่แต้มต่ำกว่า</p>
-          <p>• <b>โฟร์การ์ด (4 ใบแต้มเท่ากัน):</b> <span class="text-amber-300 font-semibold">สามารถลงทับไพ่คู่ได้!</span> หรือทับโฟร์การ์ดที่แต้มต่ำกว่า</p>
+          <p>• <b>ไพ่เรียงดอก 3 ใบ (Straight Flush 3 ใบ):</b> <span class="text-sky-300 font-semibold">ดอกเดียวกันและเลขเรียงกัน สามารถลงตบไพ่เดี่ยว (1 ใบ) ได้</span> แต่ด้อยกว่าไพ่ตอง (ตองทับได้)</p>
+          <p>• <b>ไพ่ตอง (3 ใบแต้มเท่ากัน):</b> <span class="text-amber-300 font-semibold">สามารถลงทับไพ่เดี่ยว / เรียงดอก 3 ใบได้!</span> หรือทับตองที่แต้มต่ำกว่า</p>
+          <p>• <b>ไพ่เรียงดอก 4 ใบ (Straight Flush 4 ใบ):</b> <span class="text-sky-300 font-semibold">ดอกเดียวกันและเลขเรียงกัน สามารถลงตบไพ่คู่ (2 ใบ) ได้</span> แต่ด้อยกว่าโฟร์การ์ด (โฟร์การ์ดทับได้)</p>
+          <p>• <b>โฟร์การ์ด (4 ใบแต้มเท่ากัน):</b> <span class="text-amber-300 font-semibold">สามารถลงทับไพ่คู่ / เรียงดอก 4 ใบได้!</span> หรือทับโฟร์การ์ดที่แต้มต่ำกว่า</p>
         </div>
         <div class="p-3 rounded-xl bg-emerald-900/50 border border-emerald-700/50">
           <p class="font-bold text-yellow-300 mb-1">4. การผ่าน (หมอบ) และตำแหน่ง</p>
@@ -797,10 +871,44 @@
     let isChatOpen = false;
     let lastSeenChatCount = 0;
     let currentLang = 'th';
+    let pendingInviteRoomId = '';
 
     const TURN_LIMIT_SECONDS = 60;
-    const BOT_THINK_MIN_MS = 10000;
-    const BOT_THINK_MAX_MS = 15000;
+    const BOT_THINK_MIN_MS = 2000;
+    const BOT_THINK_MAX_MS = 7000;
+
+    // Auto chat lines when bots win (taunt) or lose (concede)
+    const BOT_WIN_TAUNTS = [
+      'อ่อนหัด! รอบหน้าไปฝึกมาใหม่นะ 😎',
+      'คิงของโต๊ะนี้อยู่ตรงนี้แล้ว ใครจะสู้? 👑',
+      'ง่ายเกินไปอะ บอทยังไม่ทันได้คิดเลย 😂',
+      'เตรียมส่งไพ่สวยๆ มาให้บอทด้วยนะจ๊ะ!',
+      'โทษทีนะมือไวไปหน่อย หมดมือก่อนแล้ว 🔥'
+    ];
+
+    const BOT_LOSE_CONCEDES = [
+      'ยอมแล้วจ้า ไพ่เน่าเกินต้าน 😭',
+      'โอเค ยอมเป็นสลาฟรอบนึงก็ได้ เดี๋ยวรอบหน้าเอาคืน!',
+      'มือนี้ไม่เป็นใจเลย ขอคารวะคิงครับ 🙏',
+      'แพ้แล้วครับ ยอมรับชะตากรรม ⛓️',
+      'ฝากไว้ก่อนเถอะ ตาหน้าจะทวงบัลลังก์คืน!'
+    ];
+
+    function pickRandomLine(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function createBotChatMessage(botPlayer, text) {
+      return {
+        id: `${botPlayer.uid}_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+        uid: botPlayer.uid,
+        senderName: botPlayer.name,
+        avatar: botPlayer.avatar || '🤖',
+        title: botPlayer.title || 'citizen',
+        text,
+        timestamp: Date.now()
+      };
+    }
 
     const AVATARS = ['😎', '🤠', '🐯', '🦊', '🐼', '🐸', '🦁', '🐲', '👻', '🤖', '🥷', '🧙‍♂️'];
     let selectedAvatarIdx = Math.floor(Math.random() * AVATARS.length);
@@ -938,88 +1046,117 @@
       return cards;
     }
 
-    /**
-     * Audits an array of card objects to guarantee:
-     * 1. Zero duplicate card IDs
-     * 2. No rank exceeds maxPerRank (4 for 1 deck, 8 for 2 decks)
-     */
-    function auditCardCollection(cards, numDecks) {
-      const maxPerRank = 4 * numDecks;
-      const idSet = new Set();
-      const rankCounts = Array(13).fill(0);
-
-      for (const c of cards) {
-        if (idSet.has(c.id)) {
-          return { valid: false, reason: `พบไพ่ ID ซ้ำ: ${c.id}` };
-        }
-        idSet.add(c.id);
-        rankCounts[c.rank] = (rankCounts[c.rank] || 0) + 1;
-        if (rankCounts[c.rank] > maxPerRank) {
-          return {
-            valid: false,
-            reason: `ไพ่แต้ม ${RANKS[c.rank]} เกินจำนวน (${rankCounts[c.rank]}/${maxPerRank})`
-          };
-        }
-      }
-      return { valid: true, rankCounts, total: cards.length, maxPerRank };
-    }
-
-    function compareCards(a, b) {
-      if (a.rank !== b.rank) return a.rank - b.rank;
-      if (a.suit !== b.suit) return a.suit - b.suit;
-      return a.deck - b.deck;
-    }
-
     function sortCardsArray(cards, mode = 'rank') {
+      if (!Array.isArray(cards)) return [];
       return [...cards].sort((a, b) => {
         if (mode === 'suit') {
           if (a.suit !== b.suit) return a.suit - b.suit;
           return a.rank - b.rank;
         }
-        return compareCards(a, b);
+        if (a.rank !== b.rank) return a.rank - b.rank;
+        return a.suit - b.suit;
       });
+    }
+
+    function auditCardCollection(cards, numDecks = 1) {
+      const safeNumDecks = numDecks === 2 ? 2 : 1;
+      const maxPerRank = 4 * safeNumDecks;
+      const seenIds = new Set();
+      const rankCounts = {};
+
+      for (const card of cards || []) {
+        if (!card || !card.id) {
+          return { valid: false, reason: 'พบข้อมูลไพ่ไม่สมบูรณ์', rankCounts };
+        }
+        if (seenIds.has(card.id)) {
+          return { valid: false, reason: `พบไพ่ ID ซ้ำ: ${card.id}`, rankCounts };
+        }
+        seenIds.add(card.id);
+        rankCounts[card.rank] = (rankCounts[card.rank] || 0) + 1;
+        if (rankCounts[card.rank] > maxPerRank) {
+          return {
+            valid: false,
+            reason: `พบแต้ม ${RANKS[card.rank] || card.rank} เกินจำนวน (${rankCounts[card.rank]}/${maxPerRank})`,
+            rankCounts
+          };
+        }
+      }
+
+      return { valid: true, reason: '', rankCounts };
+    }
+
+    /**
+     * Checks whether the cards form a Straight Flush of the exact same suit
+     * and consecutive ranks (no duplicate ranks allowed).
+     */
+    function isStraightFlush(cards) {
+      if (cards.length < 3 || cards.length > 4) return false;
+      const firstSuit = cards[0].suit;
+      if (!cards.every(c => c.suit === firstSuit)) return false;
+      const sortedRanks = cards.map(c => c.rank).sort((a, b) => a - b);
+      for (let i = 1; i < sortedRanks.length; i++) {
+        if (sortedRanks[i] !== sortedRanks[i - 1] + 1) return false;
+      }
+      return true;
     }
 
     /**
      * Evaluates a selected array of cards into a Thai Slave combination:
-     * Returns { valid: boolean, type: 'single'|'pair'|'triple'|'quad', rank: number, maxSuit: number, count: number, reason: string }
+     * Returns { valid: boolean, type: 'single'|'pair'|'straight3'|'triple'|'straight4'|'quad', rank: number, maxSuit: number, count: number, reason: string }
      */
     function evaluateCombo(cards) {
       if (!cards || cards.length === 0) {
         return { valid: false, reason: 'กรุณาเลือกไพ่อย่างน้อย 1 ใบ' };
       }
       if (cards.length > 4) {
-        return { valid: false, reason: 'ไพ่สลาฟลงได้สูงสุดครั้งละ 4 ใบ (โฟร์การ์ด)' };
+        return { valid: false, reason: 'ไพ่สลาฟลงได้สูงสุดครั้งละ 4 ใบ (โฟร์การ์ด / เรียงดอก 4 ใบ)' };
       }
 
       const firstRank = cards[0].rank;
       const allSameRank = cards.every(c => c.rank === firstRank);
-      if (!allSameRank) {
-        return { valid: false, reason: 'ไพ่หลายใบต้องมีแต้มเดียวกัน (คู่ / ตอง / โฟร์การ์ด)' };
+      if (allSameRank) {
+        const maxSuit = Math.max(...cards.map(c => c.suit));
+        const typeMap = {
+          1: 'single',
+          2: 'pair',
+          3: 'triple',
+          4: 'quad'
+        };
+
+        return {
+          valid: true,
+          type: typeMap[cards.length],
+          rank: firstRank,
+          maxSuit: maxSuit,
+          count: cards.length
+        };
       }
 
-      const maxSuit = Math.max(...cards.map(c => c.suit));
-      const typeMap = {
-        1: 'single',
-        2: 'pair',
-        3: 'triple',
-        4: 'quad'
-      };
+      // Check Straight Flush (3 or 4 cards of the same suit with consecutive ranks)
+      if (isStraightFlush(cards)) {
+        const maxRank = Math.max(...cards.map(c => c.rank));
+        return {
+          valid: true,
+          type: cards.length === 3 ? 'straight3' : 'straight4',
+          rank: maxRank,
+          maxSuit: cards[0].suit,
+          count: cards.length
+        };
+      }
 
       return {
-        valid: true,
-        type: typeMap[cards.length],
-        rank: firstRank,
-        maxSuit: maxSuit,
-        count: cards.length
+        valid: false,
+        reason: 'ไพ่หลายใบต้องมีแต้มเดียวกัน (คู่ / ตอง / โฟร์การ์ด) หรือเป็นไพ่เรียงดอกเดียวกัน 3–4 ใบ'
       };
     }
 
     /**
      * Checks if `candidateCards` can legally beat `currentPile`
      * Includes authentic Thai Slave special rules:
-     * - Triple (ตอง 3 ใบ) beats Single (1 ใบ) or lower Triple
-     * - Quad (โฟร์การ์ด 4 ใบ) beats Pair (2 ใบ) or lower Quad
+     * - Straight Flush 3 (เรียงดอก 3 ใบ) beats Single (1 ใบ) or lower Straight Flush 3, but loses to Triple (ตอง)
+     * - Triple (ตอง 3 ใบ) beats Single (1 ใบ), Straight Flush 3, or lower Triple
+     * - Straight Flush 4 (เรียงดอก 4 ใบ) beats Pair (2 ใบ) or lower Straight Flush 4, but loses to Quad (โฟร์การ์ด)
+     * - Quad / Four of a Kind (โฟร์การ์ด 4 ใบ) beats Pair (2 ใบ), Straight Flush 4, or lower Quad
      */
     function canBeatPile(candidateCards, currentPile, mustInclude3Club = false) {
       const combo = evaluateCombo(candidateCards);
@@ -1049,19 +1186,29 @@
         return { ok: false, reason: 'แต้มหรือดอกต้องใหญ่กว่าไพ่บนโต๊ะ!' };
       }
 
-      // Case 2: Triple (ตอง) beats Single (ไพ่เดี่ยว)
-      if (combo.type === 'triple' && pileType === 'single') {
+      // Case 2: Straight Flush 3 (เรียงดอก 3 ใบ) beats Single (ไพ่เดี่ยว)
+      if (combo.type === 'straight3' && pileType === 'single') {
         return { ok: true, combo };
       }
 
-      // Case 3: Quad / Four of a Kind (โฟร์การ์ด) beats Pair (ไพ่คู่)
-      if (combo.type === 'quad' && pileType === 'pair') {
+      // Case 3: Triple (ตอง) beats Single (ไพ่เดี่ยว) AND beats Straight Flush 3 (เรียงดอก 3 ใบ)
+      if (combo.type === 'triple' && (pileType === 'single' || pileType === 'straight3')) {
+        return { ok: true, combo };
+      }
+
+      // Case 4: Straight Flush 4 (เรียงดอก 4 ใบ) beats Pair (ไพ่คู่)
+      if (combo.type === 'straight4' && pileType === 'pair') {
+        return { ok: true, combo };
+      }
+
+      // Case 5: Quad / Four of a Kind (โฟร์การ์ด) beats Pair (ไพ่คู่) AND beats Straight Flush 4 (เรียงดอก 4 ใบ)
+      if (combo.type === 'quad' && (pileType === 'pair' || pileType === 'straight4')) {
         return { ok: true, combo };
       }
 
       return {
         ok: false,
-        reason: `ต้องลงไพ่แบบ "${getComboLabel(pileType)}" (หรือ ตองทับเดี่ยว / โฟร์การ์ดทับคู่)`
+        reason: `ต้องลงไพ่แบบ "${getComboLabel(pileType)}" (เรียงดอก 3 ใบ/ตอง ทับเดี่ยว • ตองทับเรียงดอก 3 ใบ • เรียงดอก 4 ใบ/โฟร์การ์ด ทับคู่ • โฟร์การ์ดทับเรียงดอก 4 ใบ)`
       };
     }
 
@@ -1069,7 +1216,9 @@
       const map = {
         single: 'ไพ่เดี่ยว (Single)',
         pair: 'ไพ่คู่ (Pair)',
+        straight3: 'เรียงดอก 3 ใบ (Straight Flush)',
         triple: 'ไพ่ตอง (Triple)',
+        straight4: 'เรียงดอก 4 ใบ (Straight Flush)',
         quad: 'โฟร์การ์ด (Four of a Kind)'
       };
       return map[type] || type;
@@ -2027,9 +2176,19 @@
       player.passed = false;
 
       // Check if player just emptied their hand!
+      let justFinishedOrder = null;
       if (remainingHand.length === 0 && player.finishedOrder === null) {
         const finishedCount = players.filter(p => p.finishedOrder !== null).length;
         player.finishedOrder = finishedCount + 1;
+        justFinishedOrder = player.finishedOrder;
+      }
+
+      const prevChats = Array.isArray(roomState.chatMessages) ? roomState.chatMessages : [];
+      let nextChats = prevChats;
+
+      // Auto-chat taunt when a bot wins 1st place (King)
+      if (player.isBot && justFinishedOrder === 1) {
+        nextChats = [...nextChats.slice(-59), createBotChatMessage(player, pickRandomLine(BOT_WIN_TAUNTS))];
       }
 
       const newPile = {
@@ -2059,7 +2218,12 @@
       const activePlayersWithCards = players.filter(p => p.finishedOrder === null);
       if (activePlayersWithCards.length <= 1) {
         if (activePlayersWithCards.length === 1) {
-          activePlayersWithCards[0].finishedOrder = players.length;
+          const loser = activePlayersWithCards[0];
+          loser.finishedOrder = players.length;
+          // Auto-chat concede when a bot finishes last (Slave)
+          if (loser.isBot) {
+            nextChats = [...nextChats.slice(-59), createBotChatMessage(loser, pickRandomLine(BOT_LOSE_CONCEDES))];
+          }
         }
         const titledPlayers = assignRoundTitles(players);
         await updateRoomData(currentRoomId, {
@@ -2068,6 +2232,7 @@
           currentPile: newPile,
           pileStack: updatedPileStack,
           playedCardsHistory: updatedHistory,
+          chatMessages: nextChats,
           mustInclude3Club: false,
           updatedAt: Date.now()
         });
@@ -2100,6 +2265,7 @@
         currentPile: finalPile,
         pileStack: finalPileStack,
         playedCardsHistory: updatedHistory,
+        chatMessages: nextChats,
         mustInclude3Club: false,
         updatedAt: Date.now()
       });
@@ -2253,6 +2419,37 @@
         }
       }
 
+      // Group cards by suit to find Straight Flush 3 & 4 candidates
+      const suitGroups = new Map();
+      for (const card of hand) {
+        if (!suitGroups.has(card.suit)) suitGroups.set(card.suit, []);
+        suitGroups.get(card.suit).push(card);
+      }
+      for (const [, suitedCards] of suitGroups.entries()) {
+        // Deduplicate by rank within the same suit (relevant for 2-deck mode)
+        const byRank = new Map();
+        for (const c of suitedCards) {
+          if (!byRank.has(c.rank)) byRank.set(c.rank, c);
+        }
+        const uniqueSorted = [...byRank.values()].sort((a, b) => a.rank - b.rank);
+        for (let i = 0; i <= uniqueSorted.length - 3; i++) {
+          const seq3 = uniqueSorted.slice(i, i + 3);
+          if (seq3[1].rank === seq3[0].rank + 1 && seq3[2].rank === seq3[1].rank + 1) {
+            candidateCombos.push(seq3);
+          }
+          if (i <= uniqueSorted.length - 4) {
+            const seq4 = uniqueSorted.slice(i, i + 4);
+            if (
+              seq4[1].rank === seq4[0].rank + 1 &&
+              seq4[2].rank === seq4[1].rank + 1 &&
+              seq4[3].rank === seq4[2].rank + 1
+            ) {
+              candidateCombos.push(seq4);
+            }
+          }
+        }
+      }
+
       // Filter valid moves that beat the current pile
       const legalMoves = candidateCombos.filter(
         combo => canBeatPile(combo, currentPile, mustInclude3Club).ok
@@ -2264,17 +2461,19 @@
       const isLeading = !currentPile || !currentPile.cards || currentPile.cards.length === 0;
       legalMoves.sort((a, b) => {
         if (isLeading && a.length !== b.length) {
-          // When leading, prefer pairs/triples over singles if rank is low
+          // When leading, prefer pairs/triples/straights over singles if rank is low
           return b.length - a.length;
         }
-        if (a[0].rank !== b[0].rank) return a[0].rank - b[0].rank;
+        const maxRankA = a[a.length - 1].rank;
+        const maxRankB = b[b.length - 1].rank;
+        if (maxRankA !== maxRankB) return maxRankA - maxRankB;
         return a.length - b.length;
       });
 
       return legalMoves[0];
     }
 
-    // ==================== 7. AI BOT ENGINE (10-15s THINKING) & 60s TURN TIMER ====================
+    // ==================== 7. AI BOT ENGINE (2-7s THINKING) & 60s TURN TIMER ====================
     function scheduleBotTurnIfNeeded() {
       if (!roomState || roomState.status !== 'playing') {
         if (botTimer) {
@@ -2310,7 +2509,7 @@
       }
 
       scheduledBotTurnKey = currentTurnKey;
-      // Randomized 10 to 15 seconds thinking time
+      // Randomized 2 to 7 seconds thinking time
       const thinkDelayMs = Math.floor(
         BOT_THINK_MIN_MS + Math.random() * (BOT_THINK_MAX_MS - BOT_THINK_MIN_MS + 1)
       );
@@ -2564,7 +2763,7 @@
     }
 
     function showSection(sectionId) {
-      ['landingView', 'lobbyView', 'gameView'].forEach(id => {
+      ['landingView', 'inviteSetupView', 'lobbyView', 'gameView'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
           if (id === sectionId) el.classList.remove('hidden');
@@ -2573,370 +2772,52 @@
       });
     }
 
-    function renderApp() {
-      if (!roomState || !currentUser) return;
-
-      const auditBtn = document.getElementById('deckAuditBtn');
-      const roundEndModal = document.getElementById('roundEndModal');
-
-      if (roomState.status === 'lobby') {
-        showSection('lobbyView');
-        roundEndModal.classList.add('hidden');
-        auditBtn.classList.add('hidden');
-        auditBtn.classList.remove('flex');
-        renderLobby();
-      } else if (roomState.status === 'playing') {
-        showSection('gameView');
-        roundEndModal.classList.add('hidden');
-        auditBtn.classList.remove('hidden');
-        auditBtn.classList.add('flex');
-        renderGameTable();
-      } else if (roomState.status === 'round_end') {
-        showSection('gameView');
-        auditBtn.classList.remove('hidden');
-        auditBtn.classList.add('flex');
-        renderGameTable();
-        renderRoundEndModal();
-      }
+    function openInviteSetupScreen(roomId) {
+      pendingInviteRoomId = roomId;
+      document.getElementById('inviteRoomCodeBadge').textContent = roomId;
+      document.getElementById('joinRoomInput').value = roomId;
+      document.getElementById('inviteSelectedAvatarPreview').textContent = AVATARS[selectedAvatarIdx];
+      renderInviteAvatarGrid();
+      showSection('inviteSetupView');
+      setTimeout(() => document.getElementById('inviteNameInput')?.focus(), 80);
     }
 
-    function renderLobby() {
-      const players = roomState.players || [];
-      const isHost = roomState.hostId === currentUser.uid;
-      const deckCount = players.length >= 5 ? 2 : 1;
-
-      document.getElementById('lobbyRoomCodeDisplay').textContent = roomState.roomId;
-      document.getElementById('lobbyPlayerCount').textContent = players.length;
-      document.getElementById('lobbyDeckInfo').textContent =
-        deckCount === 2 ? '2 สำรับ (104 ใบ)' : '1 สำรับ (52 ใบ)';
-
-      const hostControls = document.getElementById('hostLobbyControls');
-      const startBtn = document.getElementById('startGameBtn');
-      const waitingMsg = document.getElementById('waitingHostMsg');
-
-      if (isHost) {
-        hostControls.classList.remove('hidden');
-        hostControls.classList.add('flex');
-        startBtn.classList.remove('hidden');
-        waitingMsg.classList.add('hidden');
-      } else {
-        hostControls.classList.add('hidden');
-        hostControls.classList.remove('flex');
-        startBtn.classList.add('hidden');
-        waitingMsg.classList.remove('hidden');
-      }
-
-      // Ready button state
-      const me = players.find(p => p.uid === currentUser.uid);
-      const readyBtn = document.getElementById('toggleReadyBtn');
-      if (isHost) {
-        readyBtn.classList.add('hidden');
-      } else {
-        readyBtn.classList.remove('hidden');
-        readyBtn.textContent = me?.ready ? '✅ พร้อมแล้ว (Ready)' : '⬜ กดเพื่อพร้อม (Not Ready)';
-        readyBtn.className = me?.ready
-          ? 'w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition shadow-md'
-          : 'w-full sm:w-auto px-6 py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition shadow-md';
-      }
-
-      // Render 8 Seats
-      const grid = document.getElementById('lobbySeatsGrid');
-      grid.innerHTML = '';
-
-      for (let i = 0; i < 8; i++) {
-        const p = players[i];
-        if (p) {
-          const isSeatHost = p.uid === roomState.hostId;
-          const canKick = isHost && p.uid !== currentUser.uid;
-          grid.innerHTML += `
-            <div class="relative p-3.5 rounded-2xl bg-emerald-900/75 border ${p.ready || isSeatHost ? 'border-yellow-400/60' : 'border-emerald-600/40'} flex flex-col items-center text-center shadow-md">
-              ${canKick ? `<button onclick="removePlayerFromLobby('${p.uid}')" class="absolute top-2 right-2 w-6 h-6 rounded-full bg-rose-800/90 hover:bg-rose-600 text-xs text-white font-bold" title="Remove">✕</button>` : ''}
-              <div class="text-3xl mb-1">${p.avatar}</div>
-              <div class="font-bold text-sm text-white truncate w-full">${escapeHtml(p.name)}</div>
-              <div class="mt-1 flex items-center gap-1">
-                ${isSeatHost ? '<span class="px-2 py-0.5 rounded-full bg-yellow-400/20 text-yellow-300 text-[10px] font-bold border border-yellow-400/40">👑 หัวหน้าห้อง</span>' : ''}
-                ${p.isBot ? '<span class="px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 text-[10px] font-bold">AI BOT</span>' : ''}
-                ${!isSeatHost && !p.isBot ? (p.ready ? '<span class="text-[11px] text-emerald-300 font-semibold">✅ พร้อม</span>' : '<span class="text-[11px] text-amber-300">⏳ รอพร้อม</span>') : ''}
-              </div>
-            </div>
-          `;
-        } else {
-          grid.innerHTML += `
-            <div class="p-3.5 rounded-2xl bg-emerald-950/40 border border-dashed border-emerald-700/60 flex flex-col items-center justify-center text-center min-h-[112px]">
-              <div class="text-2xl opacity-30 mb-1">🪑</div>
-              <div class="text-xs text-emerald-400/50 font-medium">ที่นั่งว่าง #${i + 1}</div>
-            </div>
-          `;
-        }
-      }
+    function renderInviteAvatarGrid() {
+      const grid = document.getElementById('inviteAvatarGrid');
+      if (!grid) return;
+      grid.innerHTML = AVATARS.map((av, idx) => `
+        <button type="button" onclick="selectInviteAvatar(${idx})" class="h-11 rounded-xl text-2xl flex items-center justify-center transition ${
+          idx === selectedAvatarIdx
+            ? 'bg-yellow-400/30 border-2 border-yellow-400 scale-105 shadow-lg'
+            : 'bg-emerald-950/80 border border-emerald-700/60 hover:bg-emerald-800/80'
+        }">
+          ${av}
+        </button>
+      `).join('');
     }
 
-    function renderGameTable() {
-      const players = roomState.players || [];
-      const myIdx = players.findIndex(p => p.uid === currentUser.uid);
-      const me = players[myIdx];
-      const activePlayer = players[roomState.turnIndex];
-      const isMyTurn = roomState.status === 'playing' && myIdx === roomState.turnIndex && me.finishedOrder === null;
+    window.selectInviteAvatar = function (idx) {
+      selectedAvatarIdx = idx;
+      document.getElementById('avatarCycleBtn').textContent = AVATARS[idx];
+      document.getElementById('inviteSelectedAvatarPreview').textContent = AVATARS[idx];
+      renderInviteAvatarGrid();
+    };
 
-      // Top status bar
-      document.getElementById('gameRoundNum').textContent = roomState.round || 1;
-      document.getElementById('deckCountBadge').textContent =
-        roomState.deckCount === 2 ? '2 สำรับ (104 ใบ)' : '1 สำรับ (52 ใบ)';
-      document.getElementById('turnIndicatorText').textContent = activePlayer
-        ? activePlayer.isBot
-          ? `🤖 ${activePlayer.name} กำลังคิด (10-15วิ)...`
-          : `ตาของ: ${activePlayer.name}`
-        : '';
-      updateTurnTimerUI();
-
-      // Card exchange banner (Round 2+)
-      const exchangeBanner = document.getElementById('exchangeBanner');
-      if (roomState.lastExchangeNote) {
-        exchangeBanner.classList.remove('hidden');
-        document.getElementById('exchangeBannerText').textContent = roomState.lastExchangeNote;
-      } else {
-        exchangeBanner.classList.add('hidden');
-      }
-
-      // Render Opponents (ordered clockwise starting after current user)
-      const oppContainer = document.getElementById('opponentsContainer');
-      oppContainer.innerHTML = '';
-      for (let offset = 1; offset < players.length; offset++) {
-        const idx = (myIdx + offset) % players.length;
-        const p = players[idx];
-        const isOppTurn = roomState.status === 'playing' && roomState.turnIndex === idx && p.finishedOrder === null;
-        const oppTitle = getTitleBadgeInfo(p.title);
-        const showEmote = p.emote && p.emoteTime && Date.now() - p.emoteTime < 2600;
-
-        oppContainer.innerHTML += `
-          <div class="relative p-2 sm:p-2.5 rounded-2xl bg-emerald-900/75 border ${isOppTurn ? 'active-turn-ring' : 'border-emerald-600/40'} flex flex-col items-center text-center shadow">
-            ${showEmote ? `<div class="emote-bubble -top-6 absolute z-30 px-2.5 py-0.5 rounded-full bg-yellow-400 text-emerald-950 font-extrabold text-xs shadow-lg whitespace-nowrap">${escapeHtml(p.emote)}</div>` : ''}
-            <div class="flex items-center gap-1.5 w-full justify-center">
-              <span class="text-lg sm:text-xl">${p.avatar}</span>
-              <span class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</span>
-            </div>
-            <div class="mt-1 flex items-center justify-center gap-1 flex-wrap">
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${oppTitle.cls}">${oppTitle.label}</span>
-              ${p.finishedOrder !== null ? `<span class="px-1.5 py-0.5 rounded bg-yellow-400 text-emerald-950 text-[10px] font-extrabold">#${p.finishedOrder}</span>` : ''}
-              ${p.passed ? '<span class="px-1.5 py-0.5 rounded bg-rose-900 text-rose-200 text-[10px] font-bold">ผ่าน</span>' : ''}
-            </div>
-            <div class="mt-1.5 text-xs font-mono font-bold ${p.cardCount <= 2 && p.finishedOrder === null ? 'text-rose-300 animate-pulse' : 'text-emerald-200'}">
-              🃏 ${p.cardCount} ใบ
-            </div>
-          </div>
-        `;
-      }
-
-      // Render Center Table Pile (Layered Stack of Previous + Current Plays)
-      const pile = roomState.currentPile;
-      const pileStack = Array.isArray(roomState.pileStack) && roomState.pileStack.length > 0
-        ? roomState.pileStack
-        : pile
-        ? [pile]
-        : [];
-      const centerStatus = document.getElementById('centerStatusBadge');
-      const centerCardsArea = document.getElementById('centerCardsArea');
-      const lastPlayedBy = document.getElementById('lastPlayedByLabel');
-
-      if (pile && pile.cards && pile.cards.length > 0) {
-        const stackDepth = pileStack.length;
-        centerStatus.textContent = `${getComboLabel(pile.type)}${stackDepth > 1 ? ` • ซ้อน ${stackDepth} ชั้น` : ''}`;
-        lastPlayedBy.textContent = `ล่าสุดลงโดย: ${pile.playerName}`;
-
-        const visibleLayers = pileStack.slice(-4);
-        const totalLayers = visibleLayers.length;
-
-        centerCardsArea.innerHTML = `
-          <div class="relative flex items-center justify-center w-full h-[116px] sm:h-[132px]">
-            ${visibleLayers
-              .map((layer, layerIdx) => {
-                const isTopLayer = layerIdx === totalLayers - 1;
-                const depthFromTop = totalLayers - 1 - layerIdx;
-                // Deterministic slight fan angle & offset so underlying cards peek out clearly
-                const baseAngle = isTopLayer ? 0 : (layerIdx % 2 === 0 ? -1 : 1) * (6 + depthFromTop * 3);
-                const offsetX = isTopLayer ? 0 : (layerIdx % 2 === 0 ? -1 : 1) * (10 + depthFromTop * 6);
-                const offsetY = isTopLayer ? 0 : -depthFromTop * 6;
-                const zIndex = 10 + layerIdx * 5;
-
-                const cardsMarkup = (layer.cards || [])
-                  .map((c, idx) => {
-                    const fanRot = (idx - (layer.cards.length - 1) / 2) * 5;
-                    return renderCardHTML(c, false, true, fanRot, !isTopLayer);
-                  })
-                  .join('');
-
-                return `
-                  <div
-                    class="absolute flex items-center justify-center gap-1.5 sm:gap-2 transition-all duration-300 pointer-events-none"
-                    style="z-index:${zIndex}; transform: translate(${offsetX}px, ${offsetY}px) rotate(${baseAngle}deg);"
-                  >
-                    ${cardsMarkup}
-                  </div>
-                `;
-              })
-              .join('')}
-          </div>
-        `;
-      } else {
-        centerStatus.textContent = roomState.mustInclude3Club
-          ? '⚠️ ตาแรก: ต้องลงไพ่ที่มี 3♣ (สามดอกจิก)'
-          : '✨ กองกลางว่าง — ลงไพ่เปิดกองได้เลย';
-        lastPlayedBy.textContent = '';
-        centerCardsArea.innerHTML = `<div class="text-emerald-300/40 text-xs sm:text-sm italic">วางไพ่ตรงนี้</div>`;
-      }
-
-      // Render My Hand & Info
-      document.getElementById('myAvatarBadge').textContent = me.avatar;
-      document.getElementById('myNameDisplay').textContent = me.name;
-      const myTitleInfo = getTitleBadgeInfo(me.title);
-      const myRankBadge = document.getElementById('myRankBadge');
-      myRankBadge.textContent = myTitleInfo.label;
-      myRankBadge.className = `px-2 py-0.5 rounded-full text-[11px] font-bold border ${myTitleInfo.cls}`;
-
-      const myTurnPill = document.getElementById('myTurnPill');
-      if (isMyTurn) {
-        myTurnPill.classList.remove('hidden');
-      } else {
-        myTurnPill.classList.add('hidden');
-      }
-
-      const rawHand = JSON.parse(me.handJson || '[]');
-      const sortedHand = sortCardsArray(rawHand, sortMode);
-      const handContainer = document.getElementById('myHandContainer');
-
-      if (me.finishedOrder !== null) {
-        handContainer.innerHTML = `<div class="py-8 text-center text-yellow-300 font-bold text-base sm:text-lg">🎉 คุณลงไพ่หมดมือแล้ว! (อันดับที่ #${me.finishedOrder}) รอผู้เล่นที่เหลือ...</div>`;
-      } else if (sortedHand.length === 0) {
-        handContainer.innerHTML = `<div class="py-8 text-center text-emerald-300/70 text-sm">ไม่มีไพ่ในมือ</div>`;
-      } else {
-        handContainer.innerHTML = sortedHand
-          .map((c, i) => {
-            const isSelected = selectedCardIds.has(c.id);
-            const overlapMargin = i === 0 ? '' : '-ml-5 sm:-ml-6';
-            return `<div class="${overlapMargin}" style="z-index:${i + 1}">${renderCardHTML(c, isSelected, false, 0)}</div>`;
-          })
-          .join('');
-      }
-
-      updateActionButtonsAndHint(isMyTurn, sortedHand);
-    }
-
-    function renderCardHTML(card, isSelected, isTableCard, rotDeg = 0, isPreviousLayer = false) {
-      const suitObj = SUITS[card.suit];
-      const baseClass = isTableCard
-        ? isPreviousLayer
-          ? 'table-card-prev'
-          : 'table-card'
-        : `playing-card ${isSelected ? 'selected' : ''}`;
-      const clickAttr = isTableCard ? '' : `onclick="toggleCardSelection('${card.id}')"`;
-      const styleAttr = isTableCard ? `style="--rot:${rotDeg}deg"` : '';
-
-      return `
-        <div ${clickAttr} ${styleAttr} class="${baseClass} flex flex-col justify-between p-1.5 sm:p-2 select-none">
-          <div class="flex flex-col items-start leading-none ${suitObj.color}">
-            <span class="text-sm sm:text-base font-extrabold tracking-tighter">${card.label}</span>
-            <span class="text-xs sm:text-sm">${suitObj.symbol}</span>
-          </div>
-          <div class="self-center text-2xl sm:text-3xl ${suitObj.color} leading-none">
-            ${suitObj.symbol}
-          </div>
-          <div class="flex flex-col items-end leading-none rotate-180 ${suitObj.color}">
-            <span class="text-sm sm:text-base font-extrabold tracking-tighter">${card.label}</span>
-            <span class="text-xs sm:text-sm">${suitObj.symbol}</span>
-          </div>
-        </div>
-      `;
-    }
-
-    function updateActionButtonsAndHint(isMyTurn, myHand) {
-      const playBtn = document.getElementById('playCardsBtn');
-      const passBtn = document.getElementById('passTurnBtn');
-      const hintEl = document.getElementById('validationHintText');
-
-      if (!isMyTurn) {
-        playBtn.disabled = true;
-        passBtn.disabled = true;
-        const me = roomState.players.find(p => p.uid === currentUser.uid);
-        if (me?.passed) {
-          hintEl.textContent = '🏳️ คุณกดผ่าน (หมอบ) ในกองนี้แล้ว รอล้างกอง';
-          hintEl.className = 'text-[11px] sm:text-xs text-rose-300 font-medium';
-        } else {
-          hintEl.textContent = '⏳ รอผู้เล่นคนอื่นลงไพ่...';
-          hintEl.className = 'text-[11px] sm:text-xs text-emerald-300/80';
-        }
+    window.confirmInviteJoin = async function () {
+      const nameInput = document.getElementById('inviteNameInput').value.trim();
+      if (!nameInput) {
+        showToast('กรุณาใส่ชื่อเล่นก่อนเข้าห้อง', 'warn');
+        document.getElementById('inviteNameInput').focus();
         return;
       }
+      document.getElementById('playerNameInput').value = nameInput;
+      document.getElementById('joinRoomInput').value = pendingInviteRoomId;
+      await window.handleJoinRoom();
+    };
 
-      const hasPile = roomState.currentPile && roomState.currentPile.cards && roomState.currentPile.cards.length > 0;
-      passBtn.disabled = !hasPile;
-
-      const selectedCards = myHand.filter(c => selectedCardIds.has(c.id));
-      if (selectedCards.length === 0) {
-        playBtn.disabled = true;
-        hintEl.textContent = hasPile
-          ? 'เลือกไพ่ที่ชนะกองกลางได้ หรือกด "ผ่าน (หมอบ)"'
-          : 'คุณได้เปิดกอง! เลือกไพ่เดี่ยว คู่ ตอง หรือโฟร์การ์ด';
-        hintEl.className = 'text-[11px] sm:text-xs text-yellow-200';
-        return;
-      }
-
-      const check = canBeatPile(selectedCards, roomState.currentPile, roomState.mustInclude3Club);
-      if (check.ok) {
-        playBtn.disabled = false;
-        hintEl.textContent = `✅ พร้อมลง: ${getComboLabel(check.combo.type)} (${selectedCards.map(c => c.label + c.suitSymbol).join(' ')})`;
-        hintEl.className = 'text-[11px] sm:text-xs text-emerald-300 font-bold';
-      } else {
-        playBtn.disabled = true;
-        hintEl.textContent = `⚠️ ${check.reason}`;
-        hintEl.className = 'text-[11px] sm:text-xs text-amber-300 font-semibold';
-      }
-    }
-
-    function renderRoundEndModal() {
-      const modal = document.getElementById('roundEndModal');
-      modal.classList.remove('hidden');
-
-      const sortedPlayers = [...roomState.players].sort(
-        (a, b) => (a.finishedOrder || 99) - (b.finishedOrder || 99)
-      );
-
-      const listEl = document.getElementById('roundRankingsList');
-      listEl.innerHTML = sortedPlayers
-        .map((p) => {
-          const badge = getTitleBadgeInfo(p.title);
-          return `
-            <div class="flex items-center justify-between p-3 rounded-2xl bg-emerald-950/80 border border-emerald-700/60">
-              <div class="flex items-center gap-2.5">
-                <span class="w-6 h-6 rounded-full bg-emerald-800 text-yellow-300 font-extrabold text-xs flex items-center justify-center">#${p.finishedOrder}</span>
-                <span class="text-xl">${p.avatar}</span>
-                <span class="font-bold text-sm text-white">${escapeHtml(p.name)}</span>
-              </div>
-              <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold border ${badge.cls}">
-                ${badge.label}
-              </span>
-            </div>
-          `;
-        })
-        .join('');
-
-      const isHost = roomState.hostId === currentUser.uid;
-      if (isHost) {
-        document.getElementById('hostNextRoundControls').classList.remove('hidden');
-        document.getElementById('guestNextRoundWait').classList.add('hidden');
-      } else {
-        document.getElementById('hostNextRoundControls').classList.add('hidden');
-        document.getElementById('guestNextRoundWait').classList.remove('hidden');
-      }
-    }
-
-    // ==================== 9. HELPER & UI INTERACTION FUNCTIONS ====================
-    window.toggleCardSelection = function (cardId) {
-      if (selectedCardIds.has(cardId)) {
-        selectedCardIds.delete(cardId);
-      } else {
-        selectedCardIds.add(cardId);
-      }
-      if (roomState) renderGameTable();
+    window.cancelInviteJoin = function () {
+      pendingInviteRoomId = '';
+      showSection('landingView');
     };
 
     window.clearSelection = function () {
@@ -3118,15 +2999,378 @@
         .replace(/"/g, '&quot;');
     }
 
+    function renderApp() {
+      if (!roomState) return;
+
+      const auditBtn = document.getElementById('deckAuditBtn');
+      if (roomState.status === 'lobby') {
+        if (auditBtn) {
+          auditBtn.classList.add('hidden');
+          auditBtn.classList.remove('flex');
+        }
+        document.getElementById('roundEndModal').classList.add('hidden');
+        showSection('lobbyView');
+        renderLobby();
+      } else if (roomState.status === 'playing') {
+        if (auditBtn) {
+          auditBtn.classList.remove('hidden');
+          auditBtn.classList.add('flex');
+        }
+        document.getElementById('roundEndModal').classList.add('hidden');
+        showSection('gameView');
+        renderGameTable();
+      } else if (roomState.status === 'round_end') {
+        if (auditBtn) {
+          auditBtn.classList.remove('hidden');
+          auditBtn.classList.add('flex');
+        }
+        showSection('gameView');
+        renderGameTable();
+        renderRoundEndModal();
+      }
+    }
+
+    function renderLobby() {
+      if (!roomState) return;
+      const isHost = roomState.hostId === currentUser?.uid;
+      const players = Array.isArray(roomState.players) ? roomState.players : [];
+      const deckCount = players.length >= 5 ? 2 : 1;
+
+      document.getElementById('lobbyRoomCodeDisplay').textContent = roomState.roomId || currentRoomId || '------';
+      document.getElementById('lobbyPlayerCount').textContent = String(players.length);
+      document.getElementById('lobbyDeckInfo').textContent =
+        deckCount === 2 ? '2 สำรับ (104 ใบ)' : '1 สำรับ (52 ใบ)';
+
+      const hostControls = document.getElementById('hostLobbyControls');
+      const startBtn = document.getElementById('startGameBtn');
+      const waitingMsg = document.getElementById('waitingHostMsg');
+
+      if (isHost) {
+        hostControls.classList.remove('hidden');
+        startBtn.classList.remove('hidden');
+        waitingMsg.classList.add('hidden');
+      } else {
+        hostControls.classList.add('hidden');
+        startBtn.classList.add('hidden');
+        waitingMsg.classList.remove('hidden');
+      }
+
+      const seatsGrid = document.getElementById('lobbySeatsGrid');
+      const seatsHtml = [];
+      for (let i = 0; i < 8; i++) {
+        const p = players[i];
+        if (p) {
+          const isMe = p.uid === currentUser?.uid;
+          const isPlayerHost = p.uid === roomState.hostId;
+          seatsHtml.push(`
+            <div class="relative p-3 rounded-2xl border ${isMe ? 'bg-emerald-800/80 border-yellow-400/70' : 'bg-emerald-900/60 border-emerald-600/50'} flex flex-col items-center text-center shadow">
+              ${isHost && !isMe ? `<button onclick="removePlayerFromLobby('${p.uid}')" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-900/90 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center" title="Remove">✕</button>` : ''}
+              <div class="text-3xl mb-1">${p.avatar || '😎'}</div>
+              <div class="font-bold text-xs sm:text-sm text-white truncate max-w-full">${escapeHtml(p.name)}</div>
+              <div class="mt-1 flex flex-wrap items-center justify-center gap-1">
+                ${isPlayerHost ? `<span class="px-2 py-0.5 rounded-full bg-yellow-400/20 border border-yellow-400/50 text-yellow-300 text-[10px] font-bold">👑 หัวหน้าห้อง</span>` : ''}
+                ${p.isBot ? `<span class="px-2 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-400/50 text-indigo-200 text-[10px] font-bold">🤖 บอท AI</span>` : ''}
+                ${!isPlayerHost && !p.isBot ? `<span class="px-2 py-0.5 rounded-full ${p.ready ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50' : 'bg-amber-500/20 text-amber-200 border-amber-400/40'} border text-[10px] font-bold">${p.ready ? '✅ พร้อม' : '⏳ รอกดพร้อม'}</span>` : ''}
+              </div>
+            </div>
+          `);
+        } else {
+          seatsHtml.push(`
+            <div class="p-3 rounded-2xl border border-dashed border-emerald-700/70 bg-emerald-950/35 flex flex-col items-center justify-center text-center min-h-[104px] text-emerald-500/70">
+              <div class="text-xl mb-1">🪑</div>
+              <div class="text-xs font-medium">ที่นั่งว่าง #${i + 1}</div>
+            </div>
+          `);
+        }
+      }
+      seatsGrid.innerHTML = seatsHtml.join('');
+
+      const readyBtn = document.getElementById('toggleReadyBtn');
+      const me = players.find(p => p.uid === currentUser?.uid);
+      if (isHost) {
+        readyBtn.classList.add('hidden');
+      } else {
+        readyBtn.classList.remove('hidden');
+        if (me?.ready) {
+          readyBtn.textContent = '❌ ยกเลิกพร้อม (Cancel Ready)';
+          readyBtn.className = 'w-full sm:w-auto px-6 py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition shadow-md';
+        } else {
+          readyBtn.textContent = '✅ พร้อมเล่น (Ready)';
+          readyBtn.className = 'w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm transition shadow-md';
+        }
+      }
+    }
+
+    function renderCardPipsHtml(card, colorCls) {
+      const s = card.suitSymbol;
+      const r = card.label;
+
+      // Face cards (J, Q, K) with classic badge
+      if (r === 'J' || r === 'Q' || r === 'K') {
+        const icon = r === 'K' ? '♛' : r === 'Q' ? '♕' : '♞';
+        return `
+          <div class="w-full h-full my-0.5 rounded border border-current/25 bg-amber-50/60 flex flex-col items-center justify-center leading-none ${colorCls}">
+            <span class="text-base sm:text-xl opacity-90">${icon}</span>
+            <span class="text-xs sm:text-sm font-black mt-0.5">${s}</span>
+          </div>
+        `;
+      }
+
+      // Ace (A) - single large centerpiece pip
+      if (r === 'A') {
+        return `<div class="w-full h-full flex items-center justify-center text-2xl sm:text-3xl ${colorCls} leading-none">${s}</div>`;
+      }
+
+      // Standard pip coordinates on a 3x5 grid (row 1..5, col 1..3)
+      const pipLayouts = {
+        '2': [[1, 2], [5, 2]],
+        '3': [[1, 2], [3, 2], [5, 2]],
+        '4': [[1, 1], [1, 3], [5, 1], [5, 3]],
+        '5': [[1, 1], [1, 3], [3, 2], [5, 1], [5, 3]],
+        '6': [[1, 1], [1, 3], [3, 1], [3, 3], [5, 1], [5, 3]],
+        '7': [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3], [5, 1], [5, 3]],
+        '8': [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3], [4, 2], [5, 1], [5, 3]],
+        '9': [[1, 1], [1, 3], [2, 1], [2, 3], [3, 2], [4, 1], [4, 3], [5, 1], [5, 3]],
+        '10': [[1, 1], [1, 3], [2, 1], [2, 2], [2, 3], [4, 1], [4, 2], [4, 3], [5, 1], [5, 3]]
+      };
+
+      const coords = pipLayouts[r];
+      if (!coords) {
+        return `<div class="w-full h-full flex items-center justify-center text-2xl sm:text-3xl ${colorCls} leading-none">${s}</div>`;
+      }
+
+      const pipsHtml = coords
+        .map(([row, col]) => {
+          const flip = row >= 4 ? 'rotate-180' : '';
+          return `<span class="text-[9px] sm:text-[11px] font-bold ${colorCls} ${flip}" style="grid-row:${row};grid-column:${col};">${s}</span>`;
+        })
+        .join('');
+
+      return `<div class="card-pips-grid px-0.5 py-0.5">${pipsHtml}</div>`;
+    }
+
+    function renderCardFaceHtml(card, extraClasses = '', styleAttr = '') {
+      const isRed = card.suit === 1 || card.suit === 2;
+      const colorCls = isRed ? 'text-rose-600' : 'text-slate-900';
+      return `
+        <div class="${extraClasses} flex flex-col justify-between p-1 sm:p-1.5 select-none" style="${styleAttr}">
+          <div class="flex items-center justify-between w-full leading-none ${colorCls} px-0.5">
+            <span class="text-[11px] sm:text-xs font-extrabold">${card.label}</span>
+            <span class="text-[10px] sm:text-xs">${card.suitSymbol}</span>
+          </div>
+          <div class="flex-1 flex items-center justify-center w-full overflow-hidden py-0.5">
+            ${renderCardPipsHtml(card, colorCls)}
+          </div>
+          <div class="flex items-center justify-between w-full leading-none ${colorCls} rotate-180 px-0.5">
+            <span class="text-[11px] sm:text-xs font-extrabold">${card.label}</span>
+            <span class="text-[10px] sm:text-xs">${card.suitSymbol}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGameTable() {
+      if (!roomState) return;
+      const players = roomState.players || [];
+      const myIdx = players.findIndex(p => p.uid === currentUser?.uid);
+      const me = myIdx !== -1 ? players[myIdx] : null;
+      const isMyTurn = roomState.status === 'playing' && myIdx === roomState.turnIndex;
+      const activePlayer = players[roomState.turnIndex];
+
+      document.getElementById('gameRoundNum').textContent = String(roomState.round || 1);
+      document.getElementById('deckCountBadge').textContent =
+        (roomState.deckCount || 1) === 2 ? '2 สำรับ (104 ใบ)' : '1 สำรับ (52 ใบ)';
+
+      const turnTextEl = document.getElementById('turnIndicatorText');
+      if (roomState.status === 'round_end') {
+        turnTextEl.textContent = '🏆 จบรอบแล้ว';
+      } else if (activePlayer) {
+        if (activePlayer.uid === currentUser?.uid) {
+          turnTextEl.textContent = '✨ ตาของคุณ!';
+        } else if (activePlayer.isBot) {
+          turnTextEl.textContent = `🤖 ${activePlayer.name} กำลังคิด (2-7วิ)...`;
+        } else {
+          turnTextEl.textContent = `⏳ ตาของ ${activePlayer.name}`;
+        }
+      }
+
+      // Exchange banner
+      const exchangeBanner = document.getElementById('exchangeBanner');
+      if (roomState.lastExchangeNote) {
+        exchangeBanner.classList.remove('hidden');
+        document.getElementById('exchangeBannerText').textContent = roomState.lastExchangeNote;
+      } else {
+        exchangeBanner.classList.add('hidden');
+      }
+
+      // Render opponents
+      const oppContainer = document.getElementById('opponentsContainer');
+      const now = Date.now();
+      const opponents = players.filter(p => p.uid !== currentUser?.uid);
+      oppContainer.innerHTML = opponents.map((p) => {
+        const pIdx = players.findIndex(pl => pl.uid === p.uid);
+        const isActive = roomState.status === 'playing' && pIdx === roomState.turnIndex;
+        const badge = getTitleBadgeInfo(p.title);
+        const showEmote = p.emote && p.emoteTime && (now - p.emoteTime < 3000);
+
+        return `
+          <div class="relative p-2 rounded-2xl glass-panel border ${isActive ? 'active-turn-ring bg-emerald-900/90' : 'border-emerald-700/60'} flex flex-col items-center text-center transition">
+            ${showEmote ? `<div class="emote-bubble absolute -top-5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-yellow-400 text-emerald-950 font-extrabold text-xs shadow-lg z-30 whitespace-nowrap">${escapeHtml(p.emote)}</div>` : ''}
+            <div class="flex items-center gap-1.5">
+              <span class="text-lg sm:text-xl">${p.avatar || '😎'}</span>
+              <span class="text-[11px] sm:text-xs font-bold text-white truncate max-w-[80px]">${escapeHtml(p.name)}</span>
+            </div>
+            <div class="mt-1 flex flex-wrap items-center justify-center gap-1">
+              <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${badge.cls}">${badge.label}</span>
+            </div>
+            <div class="mt-1 text-[11px] font-mono font-bold ${p.finishedOrder ? 'text-yellow-300' : p.passed ? 'text-rose-300' : 'text-emerald-200'}">
+              ${p.finishedOrder ? `🏁 อันดับ ${p.finishedOrder}` : p.passed ? '🏳️ ผ่าน' : `🃏 ${p.cardCount || 0} ใบ`}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render center stacked pile
+      const centerStatus = document.getElementById('centerStatusBadge');
+      const centerCardsArea = document.getElementById('centerCardsArea');
+      const lastPlayedByLabel = document.getElementById('lastPlayedByLabel');
+      const pile = roomState.currentPile;
+      const pileStack = Array.isArray(roomState.pileStack) && roomState.pileStack.length > 0
+        ? roomState.pileStack
+        : (pile ? [pile] : []);
+
+      if (!pile || !pile.cards || pile.cards.length === 0) {
+        centerStatus.textContent = roomState.mustInclude3Club
+          ? 'ตาแรกของรอบ 1 — ต้องลงไพ่ที่มี 3♣ (สามดอกจิก)'
+          : 'กองกลางว่าง — ลงไพ่เปิดกองได้เลย';
+        centerCardsArea.innerHTML = `<div class="text-emerald-400/50 text-xs sm:text-sm italic">${I18N[currentLang].emptyTableHint}</div>`;
+        lastPlayedByLabel.textContent = '';
+      } else {
+        centerStatus.textContent = `ไพ่บนโต๊ะ: ${getComboLabel(pile.type)}`;
+        const layersHtml = pileStack.map((layer, layerIdx) => {
+          const isTop = layerIdx === pileStack.length - 1;
+          const offsetX = (layerIdx - (pileStack.length - 1)) * 12;
+          const offsetY = (layerIdx - (pileStack.length - 1)) * 4;
+          const rot = ((layerIdx % 2 === 0 ? -1 : 1) * (pileStack.length - 1 - layerIdx) * 3);
+          const cardsRow = (layer.cards || []).map((c) =>
+            renderCardFaceHtml(
+              c,
+              isTop ? 'table-card' : 'table-card-prev',
+              `--rot: ${rot}deg; margin-left: -10px;`
+            )
+          ).join('');
+          return `
+            <div class="flex items-center justify-center absolute inset-0" style="transform: translate(${offsetX}px, ${offsetY}px) rotate(${rot}deg); z-index: ${layerIdx + 1};">
+              ${cardsRow}
+            </div>
+          `;
+        }).join('');
+        centerCardsArea.innerHTML = layersHtml;
+        lastPlayedByLabel.textContent = `ลงล่าสุดโดย: ${pile.playerName}`;
+      }
+
+      // Render My Hand & Info
+      if (me) {
+        document.getElementById('myAvatarBadge').textContent = me.avatar || '😎';
+        document.getElementById('myNameDisplay').textContent = me.name;
+        const myBadge = getTitleBadgeInfo(me.title);
+        const myRankEl = document.getElementById('myRankBadge');
+        myRankEl.textContent = myBadge.label;
+        myRankEl.className = `px-2 py-0.5 rounded-full text-[11px] font-bold border ${myBadge.cls}`;
+
+        const myTurnPill = document.getElementById('myTurnPill');
+        if (isMyTurn) myTurnPill.classList.remove('hidden');
+        else myTurnPill.classList.add('hidden');
+
+        const myHand = sortCardsArray(JSON.parse(me.handJson || '[]'), sortMode);
+        const handContainer = document.getElementById('myHandContainer');
+        if (myHand.length === 0) {
+          handContainer.innerHTML = `<div class="text-yellow-300 font-bold text-sm py-8">🎉 ไพ่ในมือหมดแล้ว! ${me.finishedOrder ? `(อันดับที่ ${me.finishedOrder})` : ''}</div>`;
+        } else {
+          handContainer.innerHTML = myHand.map((card, idx) => {
+            const isSelected = selectedCardIds.has(card.id);
+            return `
+              <div onclick="toggleCardSelection('${card.id}')" class="shrink-0" style="z-index: ${idx + 1};">
+                ${renderCardFaceHtml(card, `playing-card ${isSelected ? 'selected' : ''}`)}
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Update play/pass buttons & validation hint
+        const selectedCards = myHand.filter(c => selectedCardIds.has(c.id));
+        const hintEl = document.getElementById('validationHintText');
+        const playBtn = document.getElementById('playCardsBtn');
+        const passBtn = document.getElementById('passTurnBtn');
+
+        if (!isMyTurn) {
+          playBtn.disabled = true;
+          passBtn.disabled = true;
+          hintEl.textContent = me.finishedOrder ? 'คุณลงไพ่หมดมือแล้ว รอเพื่อนเล่นจนจบรอบ' : 'รอตาของผู้เล่นอื่น...';
+        } else {
+          const hasPile = pile && pile.cards && pile.cards.length > 0;
+          passBtn.disabled = !hasPile;
+
+          if (selectedCards.length === 0) {
+            playBtn.disabled = true;
+            hintEl.textContent = hasPile ? 'เลือกไพ่ที่ใหญ่กว่าบนโต๊ะ หรือกด "ผ่าน (หมอบ)"' : 'คุณเป็นคนเปิดกอง เลือกไพ่ในมือแล้วกด "ลงไพ่"';
+          } else {
+            const check = canBeatPile(selectedCards, pile, roomState.mustInclude3Club);
+            playBtn.disabled = !check.ok;
+            hintEl.textContent = check.ok ? `✅ ลงได้: ${getComboLabel(check.combo.type)}` : `⚠️ ${check.reason}`;
+          }
+        }
+      }
+    }
+
+    window.toggleCardSelection = function (cardId) {
+      if (selectedCardIds.has(cardId)) {
+        selectedCardIds.delete(cardId);
+      } else {
+        selectedCardIds.add(cardId);
+      }
+      if (roomState && roomState.status === 'playing') {
+        renderGameTable();
+      }
+    };
+
+    function renderRoundEndModal() {
+      if (!roomState) return;
+      const modal = document.getElementById('roundEndModal');
+      modal.classList.remove('hidden');
+
+      const sortedPlayers = [...(roomState.players || [])].sort(
+        (a, b) => (a.finishedOrder || 99) - (b.finishedOrder || 99)
+      );
+
+      const listEl = document.getElementById('roundRankingsList');
+      listEl.innerHTML = sortedPlayers.map((p, idx) => {
+        const badge = getTitleBadgeInfo(p.title);
+        return `
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-emerald-900/60 border border-emerald-600/40">
+            <div class="flex items-center gap-2.5">
+              <span class="font-mono font-extrabold text-yellow-300 w-6 text-center">#${p.finishedOrder || idx + 1}</span>
+              <span class="text-xl">${p.avatar || '😎'}</span>
+              <span class="font-bold text-white text-sm">${escapeHtml(p.name)}</span>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${badge.cls}">${badge.label}</span>
+          </div>
+        `;
+      }).join('');
+
+      const isHost = roomState.hostId === currentUser?.uid;
+      document.getElementById('hostNextRoundControls').classList.toggle('hidden', !isHost);
+      document.getElementById('guestNextRoundWait').classList.toggle('hidden', isHost);
+    }
+
     // Initialize on load
     window.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('avatarCycleBtn').textContent = AVATARS[selectedAvatarIdx];
       await initFirebase();
 
       const autoRoom = getAutoJoinRoomFromUrl();
-      if (autoRoom && !isLocalStandaloneMode) {
-        document.getElementById('joinRoomInput').value = autoRoom;
-        await window.handleJoinRoom();
+      if (autoRoom) {
+        openInviteSetupScreen(autoRoom);
       }
     });
   </script>
